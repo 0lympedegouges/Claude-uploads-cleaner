@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>codecleaner report</title>
+<style>
+  :root {
+    --bg: #faf9f6; --card: #ffffff; --ink: #1f1e1c; --muted: #6b6860; --line: #e7e4dc;
+    --del: #c2410c; --del-bg: #fff1ea; --doubt: #a16207; --doubt-bg: #fff8e1;
+    --keep: #15803d; --keep-bg: #ecfdf3; --fail: #b91c1c; --accent: #c96442;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1c1b19; --card: #262522; --ink: #f2efe8; --muted: #a39f95; --line: #3a3833;
+      --del-bg: #3a2218; --doubt-bg: #362c12; --keep-bg: #16301f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 28px 32px 8px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+  h1 { font-size: 22px; margin: 0; }
+  .sub { color: var(--muted); font-size: 13px; }
+  main { padding: 8px 32px 40px; max-width: 1200px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 16px 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer; text-align: left; color: inherit; font: inherit; }
+  .card.active { outline: 2px solid var(--accent); }
+  .card .n { font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .card .l { font-size: 13px; color: var(--muted); }
+  .card.delete .n, .card.deleted .n { color: var(--del); }
+  .card.doubt .n { color: var(--doubt); }
+  .card.keep .n { color: var(--keep); }
+  .card.failed .n { color: var(--fail); }
+  .note { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  input[type=search] { flex: 1; min-width: 220px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; }
+  button.act { padding: 9px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: 14px; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .pill.delete, .pill.deleted { background: var(--del-bg); color: var(--del); }
+  .pill.doubt { background: var(--doubt-bg); color: var(--doubt); }
+  .pill.keep { background: var(--keep-bg); color: var(--keep); }
+  .pill.failed { background: var(--del-bg); color: var(--fail); }
+  .name { font-weight: 600; word-break: break-all; }
+  .meta { color: var(--muted); font-size: 12px; }
+  .dup { color: var(--doubt); font-size: 12px; font-weight: 600; }
+  .empty { padding: 30px; text-align: center; color: var(--muted); }
+  footer { color: var(--muted); font-size: 12px; padding: 0 32px 30px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">cc</div>
+  <div>
+    <h1 id="title"></h1>
+    <div class="sub" id="subtitle"></div>
+  </div>
+</header>
+<main>
+  <div class="cards" id="cards"></div>
+  <div class="note" id="note"></div>
+  <div class="bar">
+    <input type="search" id="q">
+    <button class="act" id="csv"></button>
+    <button class="act primary" id="copy"></button>
+  </div>
+  <table>
+    <thead><tr><th id="h-choose"></th><th id="h-file"></th><th id="h-status"></th><th id="h-why"></th><th id="h-where"></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+<footer id="foot"></footer>
+<div class="toast" id="toast"></div>
+<script>
+const DATA = null; // CODECLEANER_DATA
+
+const T = {
+  en: {
+    analysis: 'Analysis report', result: 'Cleaning report',
+    sub: (d, n) => `${n} uploaded files · ${d}`,
+    delete: 'To delete', doubt: 'In doubt', keep: 'Kept, untouched', deleted: 'Deleted', failed: 'Failed',
+    noteA: 'Nothing has been deleted yet. Tick or untick files, then press “Copy my choices” and paste the text into your conversation with Claude.',
+    noteR: 'Deleting an uploaded file does not erase text Claude already extracted from it inside a conversation.',
+    search: 'Search a file, a chat, a reason…', csv: 'Export CSV', copy: 'Copy my choices', copied: 'Copied — paste it into your chat with Claude',
+    choose: 'Delete?', file: 'File', status: 'Status', why: 'Why', where: 'Received in',
+    dup: (n) => `${n} identical copies`, none: 'No file here.',
+    foot: 'Generated by codecleaner on your computer. This page loads nothing from the internet.',
+    reasons: {
+      useless: 'Every chat that received it said it is no longer useful',
+      useful: 'A chat said it is still useful',
+      doubt_answer: 'A chat was not sure',
+      cannot_tell: 'The chat cannot see real file names',
+      no_answer: 'A chat did not answer clearly',
+      nobody_vouched: 'Nobody said it is useless',
+      protected_keyword: 'Its name contains a protected word',
+      protected_project: 'It belongs to a protected project',
+      too_recent: 'Uploaded recently',
+      unknown_age: 'Upload date unknown',
+      unnamed: 'The file has no name',
+      extra_copy: 'Extra copy of a duplicate — the newest copy is kept',
+      newest_copy: 'Newest copy of a duplicate, always kept',
+      orphan: 'Its conversation no longer exists',
+      count_mismatch: 'More copies exist than the chats account for',
+      user_choice: 'Your choice',
+    },
+  },
+  fr: {
+    analysis: 'Rapport d’analyse', result: 'Rapport de nettoyage',
+    sub: (d, n) => `${n} fichiers importés · ${d}`,
+    delete: 'À supprimer', doubt: 'En doute', keep: 'Gardés, pas touchés', deleted: 'Supprimés', failed: 'Échecs',
+    noteA: 'Rien n’a encore été supprimé. Coche ou décoche des fichiers, puis clique sur « Copier mes choix » et colle le texte dans ta conversation avec Claude.',
+    noteR: 'Supprimer un fichier importé n’efface pas le texte que Claude en a déjà extrait dans une conversation.',
+    search: 'Chercher un fichier, un chat, une raison…', csv: 'Exporter en CSV', copy: 'Copier mes choix', copied: 'Copié — colle-le dans ta conversation avec Claude',
+    choose: 'Supprimer ?', file: 'Fichier', status: 'Statut', why: 'Pourquoi', where: 'Reçu dans',
+    dup: (n) => `${n} copies identiques`, none: 'Aucun fichier ici.',
+    foot: 'Généré par codecleaner sur ton ordinateur. Cette page ne charge rien depuis internet.',
+    reasons: {
+      useless: 'Tous les chats qui l’ont reçu disent qu’il ne sert plus',
+      useful: 'Un chat dit qu’il sert encore',
+      doubt_answer: 'Un chat n’était pas sûr',
+      cannot_tell: 'Le chat ne voit pas les vrais noms de fichiers',
+      no_answer: 'Un chat n’a pas répondu clairement',
+      nobody_vouched: 'Personne n’a dit qu’il était inutile',
+      protected_keyword: 'Son nom contient un mot protégé',
+      protected_project: 'Il appartient à un projet protégé',
+      too_recent: 'Importé récemment',
+      unknown_age: 'Date d’import inconnue',
+      unnamed: 'Le fichier n’a pas de nom',
+      extra_copy: 'Copie en trop d’un doublon — la plus récente est gardée',
+      newest_copy: 'Copie la plus récente d’un doublon, toujours gardée',
+      orphan: 'Sa conversation n’existe plus',
+      count_mismatch: 'Il existe plus de copies que ce que les chats déclarent',
+      user_choice: 'Ton choix',
+    },
+  },
+};
+
+const data = DATA || { lang: 'en', kind: 'analysis', generatedAt: new Date().toISOString(), files: [] };
+const t = T[data.lang] || T.en;
+document.documentElement.lang = data.lang || 'en';
+const isA = data.kind !== 'result';
+const order = isA ? ['delete', 'doubt', 'keep'] : ['deleted', 'failed', 'keep'];
+let filter = isA ? 'doubt' : 'deleted';
+const chosen = new Map(data.files.map((f) => [f.key, f.status === 'delete']));
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+$('title').textContent = 'codecleaner — ' + (isA ? t.analysis : t.result);
+$('subtitle').textContent = t.sub(new Date(data.generatedAt).toLocaleString(data.lang), data.files.length + (data.keptSummary ? Object.values(data.keptSummary).reduce((a, b) => a + b, 0) : 0));
+$('note').textContent = isA ? t.noteA : t.noteR;
+$('q').placeholder = t.search;
+$('csv').textContent = t.csv;
+$('copy').textContent = t.copy;
+$('copy').style.display = isA ? '' : 'none';
+$('h-choose').textContent = isA ? t.choose : '';
+$('h-file').textContent = t.file; $('h-status').textContent = t.status; $('h-why').textContent = t.why; $('h-where').textContent = t.where;
+$('foot').textContent = t.foot;
+
+function cards() {
+  $('cards').innerHTML = order.map((s) => {
+    // keptSummary: kept files given as counts per reason (keeps big reports small).
+    const n = data.files.filter((f) => f.status === s).length + (s === 'keep' && data.keptSummary ? Object.values(data.keptSummary).reduce((a, b) => a + b, 0) : 0);
+    return `<button class="card ${s} ${filter === s ? 'active' : ''}" data-s="${s}"><div class="n">${n}</div><div class="l">${t[s]}</div></button>`;
+  }).join('');
+  document.querySelectorAll('.card').forEach((c) => (c.onclick = () => { filter = c.dataset.s; render(); }));
+}
+
+function render() {
+  cards();
+  const q = $('q').value.toLowerCase();
+  const list = data.files.filter((f) => f.status === filter).filter((f) => !q || [f.name, f.reason && t.reasons[f.reason], ...(f.owners || [])].join(' ').toLowerCase().includes(q));
+  list.sort((a, b) => (b.duplicateOf || 1) - (a.duplicateOf || 1) || a.name.localeCompare(b.name));
+  $('rows').innerHTML = list.length ? list.map((f) => `<tr>
+    <td>${isA && f.status !== 'keep' ? `<input type="checkbox" data-k="${esc(f.key)}" ${chosen.get(f.key) ? 'checked' : ''}>` : ''}</td>
+    <td><div class="name">${esc(f.name || '—')}</div><div class="meta">${esc(f.size)} · ${esc(f.date)} · ${esc(f.surface)}</div>${(f.duplicateOf || 1) > 1 ? `<div class="dup">${t.dup(f.duplicateOf)}</div>` : ''}</td>
+    <td><span class="pill ${f.status}">${t[f.status]}</span></td>
+    <td>${esc(t.reasons[f.reason] || f.reason || '')}</td>
+    <td class="meta">${esc((f.owners || []).join(', ')) || '—'}</td></tr>`).join('') : `<tr><td colspan="5" class="empty">${t.none}</td></tr>`;
+  if (filter === 'keep' && data.keptSummary && !q) {
+    if (!list.length) $('rows').innerHTML = '';
+    $('rows').innerHTML += Object.entries(data.keptSummary).map(([r, n]) => `<tr><td></td><td><div class="name">× ${n}</div></td><td><span class="pill keep">${t.keep}</span></td><td>${esc(t.reasons[r] || r)}</td><td class="meta">—</td></tr>`).join('');
+  }
+  document.querySelectorAll('input[type=checkbox]').forEach((c) => (c.onchange = () => chosen.set(c.dataset.k, c.checked)));
+}
+
+$('q').oninput = render;
+
+$('copy').onclick = async () => {
+  const lines = ['codecleaner choices'];
+  for (const f of data.files) {
+    if (f.status === 'keep') continue;
+    const wantDelete = chosen.get(f.key);
+    if (wantDelete && f.status !== 'delete') lines.push('DELETE: ' + f.key);
+    if (!wantDelete && f.status === 'delete') lines.push('KEEP: ' + f.key);
+  }
+  if (lines.length === 1) lines.push('(no change)');
+  try { await navigator.clipboard.writeText(lines.join('\n')); } catch (e) { prompt('', lines.join('\n')); }
+  const el = $('toast'); el.textContent = t.copied; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2500);
+};
+
+$('csv').onclick = () => {
+  const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['status', 'reason', 'name', 'size', 'date', 'surface', 'owners', 'copies']]
+    .concat(data.files.map((f) => [f.status, f.reason, f.name, f.size, f.date, f.surface, (f.owners || []).join(', '), f.duplicateOf || 1]));
+  const blob = new Blob(['﻿' + rows.map((r) => r.map(q).join(';')).join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'codecleaner-' + data.kind + '.csv'; a.click();
+};
+
+render();
+</script>
+</body>
+</html>

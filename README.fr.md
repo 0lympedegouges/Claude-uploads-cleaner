@@ -1,0 +1,118 @@
+<div align="center">
+
+# 🧹 claude-uploads-cleaner
+
+**Savez-vous combien de fichiers vous avez envoyés à Claude ?**
+`codecleaner` trouve ceux qui servent encore et supprime seulement ceux dont plus personne n'a besoin.
+
+[English](README.md) · Français
+
+</div>
+
+---
+
+Chaque PDF, capture d'écran, CV ou photo que vous glissez dans une conversation Claude reste dans votre compte, dans **Paramètres → Confidentialité → Fichiers importés**. Au bout de quelques mois, ça peut faire des centaines, voire des milliers de fichiers. claude.ai propose un bouton de suppression par fichier, une confirmation à chaque fois, et pas de « tout sélectionner ».
+
+**codecleaner** est un skill pour Claude qui fait ce ménage à votre place, avec précaution :
+
+1. **Analyser** : il liste vos fichiers importés, demande à chacun de vos projets et chats lesquels lui servent encore, et vous montre le résultat. *Rien n'est supprimé.*
+2. **Nettoyer** : une fois que vous avez vérifié les listes et dit oui, il supprime seulement les fichiers que tout le monde a déclarés inutiles.
+
+> **La règle d'or : au moindre doute, on garde.** Un fichier n'est supprimé que si la conversation qui l'a reçu a clairement dit qu'elle n'en avait plus besoin, ou si vous l'avez décidé vous-même.
+
+<p align="center">
+  <img src="docs/images/analysis-fr.png" alt="Rapport d'analyse : fichiers à supprimer, en doute, gardés" width="860">
+  <br><em>Le rapport d'analyse (données fictives). Vous décidez du sort de chaque fichier « en doute ».</em>
+</p>
+
+## Ce qu'il fait
+
+| | |
+|---|---|
+| 🔍 **Analyser, puis nettoyer** | Comme un nettoyeur de disque : rien n'est supprimé avant que vous ayez vu les listes et dit oui. |
+| 💬 **Interroge vos chats et projets** | Chaque projet et chaque conversation, y compris les nouveaux, est interrogé sur les fichiers qui lui servent encore. Les chats sans fichier sont seulement lus, jamais interrogés. |
+| ❓ **Liste « en doute »** | Réponses floues, noms de fichiers techniques, absence de réponse… tout va dans une liste que vous vérifiez avant qu'il se passe quoi que ce soit. |
+| 🔒 **Protections au choix** | Des projets à ne jamais toucher, des mots protégés dans les noms de fichiers (un client, un employeur…) et un âge minimum (par ex. ne jamais toucher aux fichiers des 30 derniers jours). |
+| 👯 **Doublons** | Les copies identiques sont signalées. La plus récente est toujours gardée ; les copies en trop ne sont supprimées que si vous êtes d'accord. |
+| ⏯️ **Reprise après coupure** | La progression est enregistrée à chaque étape. Si la page plante ou si la connexion saute, il reprend là où il s'était arrêté. |
+| 🧠 **Mémoire des réponses** | Un chat qui a déjà répondu n'est pas réinterrogé, sauf si vous y avez écrit depuis. Ça économise du temps et du quota. |
+| ⏱️ **Estimation avant de démarrer** | Avant tout travail long, il vous dit combien de chats il va consulter, combien de temps ça prendra environ, et qu'interroger un chat consomme un peu de votre quota. |
+| 🛠️ **Mode réparation** | Il vérifie la structure de la page à chaque lancement. Si claude.ai change, il s'arrête, propose une correction, la teste sans rien supprimer et vous demande votre accord avant de l'utiliser. Vous pouvez envoyer la correction ici pour que tout le monde en profite. |
+| 📄 **Rapports** | Trois listes (supprimés / en doute / pas touchés) en page HTML et en fichier CSV pour Excel, avec la raison pour chaque fichier. |
+
+<p align="center">
+  <img src="docs/images/result-fr.png" alt="Rapport de nettoyage" width="860">
+  <br><em>Le rapport final : ce qui a été supprimé, ce qui a été gardé et pourquoi (données fictives).</em>
+</p>
+
+## Ce qu'il vous faut
+
+- **Claude Code**, dans l'[app de bureau Claude](https://claude.ai/download) (onglet *Code*) ou dans un terminal.
+- **Un navigateur que Claude peut utiliser, connecté à claude.ai** :
+  - le **navigateur intégré** de l'app de bureau Claude (rien à installer), ou
+  - **Claude in Chrome**, l'extension Chrome d'Anthropic (Chrome Web Store).
+
+C'est vous qui vous connectez. codecleaner ne tape jamais de mot de passe.
+
+## Installation
+
+**Option 1 : en plugin (le plus simple).** Dans Claude Code, tapez :
+
+```
+/plugin marketplace add 0lympedegouges/Claude-uploads-cleaner
+/plugin install codecleaner@codecleaner
+```
+
+**Option 2 : à la main.** Téléchargez ce dépôt (bouton vert **Code** → **Download ZIP**), décompressez-le et copiez le dossier `skills/codecleaner` dans :
+
+- Windows : `C:\Users\<vous>\.claude\skills\codecleaner`
+- macOS / Linux : `~/.claude/skills/codecleaner`
+
+Redémarrez Claude.
+
+## Utilisation
+
+Dites-le simplement à Claude :
+
+> **codecleaner**, ou « nettoie mes fichiers importés », « analyse mes fichiers Claude »
+
+La première fois, il vous pose trois questions simples (projets à protéger, mots protégés, âge minimum). Ensuite, il lance l'analyse, ouvre le rapport et attend votre décision.
+
+Vous pouvez le réorienter à tout moment, avec vos mots :
+
+- « garde tous les PDF »
+- « supprime les copies en trop de presentation.mp4 »
+- « ne touche jamais au projet *Mémoire* »
+- « stop »
+
+## Vos données restent à vous
+
+- Tout ce que codecleaner écrit (réglages, réponses, rapports) reste **sur votre ordinateur**, dans un dossier `.codecleaner` de votre dossier personnel. Rien n'est envoyé ailleurs.
+- Il utilise claude.ai **comme vous le feriez**, par la page normale. Pas d'API cachée, pas de mot de passe.
+- **À savoir :** supprimer un fichier importé n'efface **pas** le texte que Claude en a déjà extrait dans une conversation. Pour l'effacer aussi, il faut supprimer la conversation elle-même.
+- **Interroger** un chat ajoute un message dans ce chat et consomme un peu de votre quota Claude. codecleaner vous dit toujours combien de chats il va interroger et vous demande votre accord avant.
+
+## État : bêta
+
+codecleaner fonctionne sur de vrais comptes (testé en décembre 2026 : lecture complète de 7 projets, 44 fichiers supprimés sans aucune erreur). Mais il pilote la page web de claude.ai, qui peut changer à tout moment. Commencez par **Analyser**, lisez les listes, et signalez tout ce qui vous paraît bizarre dans les [Issues](https://github.com/0lympedegouges/Claude-uploads-cleaner/issues).
+
+## Limites
+
+- claude.ai n'indique pas à quelle conversation appartient un fichier importé. codecleaner lit donc chaque projet et chaque conversation pour retrouver où chaque fichier apparaît. Quand il ne peut pas savoir, le fichier est gardé.
+- Les images affichées en vignette sans nom ne peuvent pas être reliées à la liste des fichiers importés. codecleaner les compte et vous dit où il y en a. Dans ce cas, les fichiers retrouvés nulle part (les « orphelins ») restent **en doute** au lieu d'être supprimés.
+- **Les fichiers des conversations supprimées** restent dans votre compte. codecleaner les appelle des orphelins et vous demande une fois quoi en faire (supprimer / en doute / garder).
+- Lire ne coûte rien (rien n'est envoyé). **Interroger** un projet ou un chat ajoute un message et consomme un peu de quota. Seuls les endroits qui contiennent des fichiers sont interrogés, et les réponses sont mémorisées.
+- La lecture des conversations (hors projets) est écrite pour la page actuelle de claude.ai, mais n'a pas encore été testée sur un compte avec beaucoup de conversations. Vos retours sont les bienvenus.
+- La première analyse d'un gros compte prend du temps (elle tourne toute seule en arrière-plan). Les suivantes réutilisent les réponses enregistrées.
+
+## Contribuer
+
+claude.ai change de temps en temps. Quand le mode réparation de codecleaner trouve une correction, il peut préparer une issue ou une pull request pour ce dépôt, **sans aucune donnée personnelle, et après vous avoir montré le texte avant tout envoi**. Les signalements de bugs et les idées sont les bienvenus dans les [Issues](https://github.com/0lympedegouges/Claude-uploads-cleaner/issues).
+
+Les captures du README sont faites avec des données fictives : `docs/demo/make-demo.ps1` (Windows, utilise Microsoft Edge).
+
+## Licence
+
+[MIT](LICENSE)
+
+*Projet indépendant, non affilié à Anthropic ni approuvé par Anthropic. « Claude » est une marque d'Anthropic.*

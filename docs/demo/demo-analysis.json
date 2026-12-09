@@ -1,0 +1,23 @@
+{
+  "lang": "en",
+  "kind": "analysis",
+  "generatedAt": "2026-12-09T15:30:00Z",
+  "files": [
+    { "key": "a1", "name": "holiday-photo.jpg", "size": "2.1 MB", "date": "2026-03-14", "surface": "Conversation", "status": "delete", "reason": "useless", "owners": ["Trip planning"], "duplicateOf": 1 },
+    { "key": "a2", "name": "old-invoice-template.docx", "size": "48 KB", "date": "2026-02-02", "surface": "Conversation", "status": "delete", "reason": "useless", "owners": ["Invoices"], "duplicateOf": 1 },
+    { "key": "a3", "name": "screenshot.png", "size": "312 KB", "date": "2026-04-21", "surface": "Conversation", "status": "delete", "reason": "useless", "owners": ["Bug in my website"], "duplicateOf": 1 },
+    { "key": "a4", "name": "draft-v1.pdf", "size": "880 KB", "date": "2026-05-08", "surface": "Conversation", "status": "delete", "reason": "useless", "owners": ["Thesis draft"], "duplicateOf": 1 },
+    { "key": "b1", "name": "presentation-final.mp4", "size": "6.5 MB", "date": "2026-11-02", "surface": "Conversation", "status": "keep", "reason": "newest_copy", "owners": ["Launch video"], "duplicateOf": 4 },
+    { "key": "b2", "name": "presentation-final.mp4", "size": "6.5 MB", "date": "2026-10-28", "surface": "Conversation", "status": "doubt", "reason": "extra_copy", "owners": ["Launch video"], "duplicateOf": 4 },
+    { "key": "b3", "name": "presentation-final.mp4", "size": "6.5 MB", "date": "2026-10-27", "surface": "Conversation", "status": "doubt", "reason": "extra_copy", "owners": ["Launch video"], "duplicateOf": 4 },
+    { "key": "b4", "name": "image.png", "size": "25 KB", "date": "2026-06-12", "surface": "Conversation", "status": "doubt", "reason": "count_mismatch", "owners": ["Logo ideas"], "duplicateOf": 1 },
+    { "key": "b5", "name": "budget-2026.xlsx", "size": "96 KB", "date": "2026-07-03", "surface": "Conversation", "status": "doubt", "reason": "doubt_answer", "owners": ["Monthly budget"], "duplicateOf": 1 },
+    { "key": "b6", "name": "interview-notes.txt", "size": "12 KB", "date": "2026-08-19", "surface": "Code | Cowork", "status": "doubt", "reason": "cannot_tell", "owners": ["Research project"], "duplicateOf": 1 },
+    { "key": "b7", "name": "cover-letter.pdf", "size": "140 KB", "date": "2026-09-01", "surface": "Conversation", "status": "doubt", "reason": "no_answer", "owners": ["Job applications"], "duplicateOf": 1 },
+    { "key": "c1", "name": "client-brand-guidelines.pdf", "size": "4.2 MB", "date": "2026-05-30", "surface": "Code | Cowork", "status": "keep", "reason": "protected_project", "owners": ["Work project"], "duplicateOf": 1 },
+    { "key": "c2", "name": "resume-2026.pdf", "size": "210 KB", "date": "2026-10-11", "surface": "Conversation", "status": "keep", "reason": "useful", "owners": ["Job applications"], "duplicateOf": 1 },
+    { "key": "c3", "name": "meeting-notes.md", "size": "8 KB", "date": "2026-12-05", "surface": "Conversation", "status": "keep", "reason": "too_recent", "owners": [], "duplicateOf": 1 },
+    { "key": "c4", "name": "family-recipe.jpg", "size": "1.4 MB", "date": "2026-04-02", "surface": "Conversation", "status": "keep", "reason": "nobody_vouched", "owners": [], "duplicateOf": 1 },
+    { "key": "c5", "name": "", "size": "7.1 KB", "date": "2026-06-30", "surface": "Conversation", "status": "keep", "reason": "unnamed", "owners": [], "duplicateOf": 1 }
+  ]
+}

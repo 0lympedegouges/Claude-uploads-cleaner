@@ -1,0 +1,12 @@
+# Personal data written by codecleaner never belongs in the repository
+.codecleaner/
+codecleaner-data/
+*.local.json
+reports/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

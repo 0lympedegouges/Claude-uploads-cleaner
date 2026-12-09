@@ -1,0 +1,312 @@
+/*
+ * codecleaner — helpers for the claude.ai "Uploaded files" page
+ * (Settings → Privacy → Uploaded files).
+ *
+ * Paste the whole file into the browser's JavaScript tool once per page load.
+ * It defines window.__cc and changes nothing on the page by itself.
+ *
+ * Design rules:
+ *  - Language independent: never matches on visible words like "Delete" or
+ *    "Supprimer". It reads the page structure and learns the delete verb from
+ *    the delete buttons themselves.
+ *  - Safe by default: every destructive step re-checks the page structure and
+ *    stops at the first surprise instead of guessing.
+ *  - Short calls: nothing here runs longer than ~35 s per call, so browser tools
+ *    do not time out. Deletion runs in the background; poll with status().
+ */
+(() => {
+  const CC = (window.__cc = window.__cc || {});
+  CC.version = '0.1.0';
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const text = (el) => (el && el.innerText ? el.innerText : '').trim();
+  const norm = (s) => (s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+
+  // ---------- locating things ----------
+
+  // The panel is the dialog that holds the uploaded-files table.
+  function panel() {
+    for (const d of document.querySelectorAll('[role=dialog]')) {
+      const t = d.querySelector('table');
+      if (t) return d;
+    }
+    return null;
+  }
+
+  function table(p) {
+    return p ? p.querySelector('table') : null;
+  }
+
+  // A file row = a <tr> with cells and a button whose aria-label contains the file name.
+  function fileRows(t) {
+    if (!t) return [];
+    return [...t.querySelectorAll('tr')].filter((tr) => tr.querySelector('td') && tr.querySelector('button[aria-label]'));
+  }
+
+  function parseRow(tr, i) {
+    const tds = [...tr.querySelectorAll('td')];
+    const first = text(tds[0]).split('\n').map((s) => s.trim()).filter(Boolean);
+    // Some uploads have no name at all: the first cell then only holds the size.
+    const looksLikeSize = (s) => /^\d[\d.,]*\s?(B|KB|MB|GB|o|Ko|Mo|Go)$/i.test(s || '');
+    const unnamed = first.length === 1 && looksLikeSize(first[0]);
+    const name = unnamed ? '' : norm(first[0] || '');
+    const size = norm(unnamed ? first[0] : first[1] || '');
+    const dateText = norm(text(tds[1]));
+    const surface = norm(text(tds[2]).replace(/\n+/g, ' | '));
+    const location = norm(text(tds[3]));
+    const btn = [...tr.querySelectorAll('button[aria-label]')].find((b) => norm(b.getAttribute('aria-label')).includes(name));
+    const label = btn ? norm(btn.getAttribute('aria-label')) : '';
+    const verb = label && name ? norm(label.replace(name, '').replace(/[?:]/g, '')) : '';
+    const dateISO = parseDate(dateText);
+    return {
+      i,
+      name,
+      size,
+      date: dateText,
+      dateISO,
+      surface,
+      location: location === '—' || location === '-' ? '' : location,
+      key: [name, size, dateISO || dateText, surface].join(' | '),
+      hasButton: !!btn,
+      verb,
+    };
+  }
+
+  // "Load more" = a button after the table, outside it, with visible text.
+  function loadMoreButton(p) {
+    const t = table(p);
+    if (!t) return null;
+    const after = [...p.querySelectorAll('button')].filter(
+      (b) => !t.contains(b) && text(b) && t.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    return after.length === 1 ? after[0] : after.length ? after[after.length - 1] : null;
+  }
+
+  // ---------- dates (FR + EN + ISO, unknown → null) ----------
+
+  const MONTHS = {
+    jan: 1, janv: 1, january: 1, janvier: 1,
+    feb: 2, fev: 2, 'fév': 2, 'févr': 2, fevr: 2, february: 2, 'février': 2, fevrier: 2,
+    mar: 3, mars: 3, march: 3,
+    apr: 4, avr: 4, april: 4, avril: 4,
+    may: 5, mai: 5,
+    jun: 6, juin: 6, june: 6,
+    jul: 7, juil: 7, july: 7, juillet: 7,
+    aug: 8, 'août': 8, aout: 8, august: 8,
+    sep: 9, sept: 9, september: 9, septembre: 9,
+    oct: 10, october: 10, octobre: 10,
+    nov: 11, november: 11, novembre: 11,
+    dec: 12, 'déc': 12, december: 12, 'décembre': 12, decembre: 12,
+  };
+
+  function parseDate(s) {
+    if (!s) return null;
+    const iso = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+    const words = s.toLowerCase().replace(/[.,]/g, ' ').split(/\s+/).filter(Boolean);
+    let d = null, m = null, y = null;
+    for (const w of words) {
+      if (/^\d{4}$/.test(w)) y = +w;
+      else if (/^\d{1,2}$/.test(w)) d = +w;
+      else if (MONTHS[w] || MONTHS[w.slice(0, 4)] || MONTHS[w.slice(0, 3)]) m = MONTHS[w] || MONTHS[w.slice(0, 4)] || MONTHS[w.slice(0, 3)];
+    }
+    if (!d || !m || !y) return null;
+    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+
+  // ---------- public API ----------
+
+  /** Structure check. Run it at the start of EVERY session and before cleaning. */
+  CC.check = () => {
+    const problems = [];
+    const p = panel();
+    if (!p) {
+      problems.push('PANEL_NOT_FOUND: no dialog containing the uploaded-files table is open.');
+      return { ok: false, problems, info: {} };
+    }
+    const t = table(p);
+    const headerCells = t.querySelectorAll('tr:first-child th, thead th').length || [...(t.querySelector('tr') || { children: [] }).children].length;
+    const rows = fileRows(t).map(parseRow);
+    if (!rows.length) problems.push('EMPTY_OR_LOADING: the table has no rows yet. Wait a few seconds and check again; if it stays empty, the account may have no uploads.');
+    const verbs = [...new Set(rows.map((r) => r.verb).filter(Boolean))];
+    if (headerCells && headerCells < 4) problems.push(`COLUMNS_CHANGED: expected at least 4 columns, found ${headerCells}.`);
+    // Unnamed uploads exist (seen in the wild). They are reported, not treated as a page change,
+    // and the decision rules always keep them because nobody can vouch for them.
+    const unnamedRows = rows.filter((r) => !r.name).length;
+    if (rows.length && unnamedRows > rows.length / 2) problems.push('NAMES_UNREADABLE: most rows have no readable file name in the first column.');
+    if (rows.some((r) => !r.hasButton)) problems.push('BUTTON_MISSING: some rows have no delete button labelled with the file name.');
+    if (rows.length && verbs.length !== 1) problems.push(`VERB_UNCLEAR: delete buttons do not share one label prefix (${JSON.stringify(verbs)}).`);
+    const undated = rows.filter((r) => !r.dateISO).length;
+    if (rows.length && undated === rows.length) problems.push('DATES_UNREADABLE: no upload date could be read (second column).');
+    return {
+      ok: problems.length === 0,
+      problems,
+      info: {
+        scriptVersion: CC.version,
+        rowsVisible: rows.length,
+        columns: headerCells,
+        deleteVerb: verbs[0] || null,
+        hasLoadMore: !!loadMoreButton(p),
+        undatedRows: undated,
+        unnamedRows,
+        sample: rows.slice(0, 3),
+      },
+    };
+  };
+
+  /** Clicks "load more" until everything is listed, for at most budgetMs. Call again while more === true. */
+  CC.loadAll = async (budgetMs = 35000) => {
+    const start = Date.now();
+    let clicks = 0;
+    for (;;) {
+      const p = panel();
+      if (!p) return { ok: false, error: 'PANEL_NOT_FOUND' };
+      const b = loadMoreButton(p);
+      const count = fileRows(table(p)).length;
+      if (!b) return { ok: true, more: false, count, clicks };
+      if (Date.now() - start > budgetMs) return { ok: true, more: true, count, clicks };
+      b.click();
+      clicks++;
+      for (let i = 0; i < 40; i++) {
+        await sleep(250);
+        if (fileRows(table(panel())).length > count || !loadMoreButton(panel())) break;
+      }
+    }
+  };
+
+  /** Every file row currently listed. Use summary() first on big accounts. */
+  CC.list = (from = 0, to = Infinity) => {
+    const p = panel();
+    if (!p) return { ok: false, error: 'PANEL_NOT_FOUND' };
+    const rows = fileRows(table(p)).map(parseRow);
+    return { ok: true, total: rows.length, rows: rows.slice(from, to).map(({ hasButton, verb, ...r }) => r) };
+  };
+
+  /** Compact view for big accounts: counts plus one line per distinct name. */
+  CC.summary = () => {
+    const p = panel();
+    if (!p) return { ok: false, error: 'PANEL_NOT_FOUND' };
+    const rows = fileRows(table(p)).map(parseRow);
+    const bySurface = {};
+    const byName = {};
+    for (const r of rows) {
+      bySurface[r.surface] = (bySurface[r.surface] || 0) + 1;
+      const k = r.name;
+      (byName[k] = byName[k] || { name: k, copies: 0, oldest: r.dateISO, newest: r.dateISO, surfaces: new Set() }).copies++;
+      if (r.dateISO && (!byName[k].oldest || r.dateISO < byName[k].oldest)) byName[k].oldest = r.dateISO;
+      if (r.dateISO && (!byName[k].newest || r.dateISO > byName[k].newest)) byName[k].newest = r.dateISO;
+      byName[k].surfaces.add(r.surface);
+    }
+    const names = Object.values(byName).map((n) => ({ ...n, surfaces: [...n.surfaces] }));
+    return {
+      ok: true,
+      total: rows.length,
+      distinctNames: names.length,
+      bySurface,
+      duplicates: names.filter((n) => n.copies > 1).sort((a, b) => b.copies - a.copies),
+    };
+  };
+
+  /** Lines as CSV (semicolon separated, Excel friendly) — read in slices for big lists. */
+  CC.csv = (from = 0, to = Infinity) => {
+    const r = CC.list(from, to);
+    if (!r.ok) return r;
+    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    return r.rows.map((x) => [x.name, x.size, x.dateISO || x.date, x.surface, x.location].map(q).join(';')).join('\n');
+  };
+
+  // ---------- deletion (background job) ----------
+
+  function confirmDialogFor(name, verb, p) {
+    const dialogs = [...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter((d) => d !== p && !d.contains(p) && !p.contains(d));
+    for (const d of dialogs.reverse()) {
+      if (!norm(text(d)).includes(name)) continue;
+      const btn = [...d.querySelectorAll('button')].find((b) => norm(text(b)) === verb);
+      if (btn) return { dialog: d, button: btn };
+      return { dialog: d, button: null };
+    }
+    return null;
+  }
+
+  function countKey(key) {
+    const p = panel();
+    if (!p) return -1;
+    return fileRows(table(p)).map(parseRow).filter((r) => r.key === key).length;
+  }
+
+  /**
+   * Starts deleting in the background. `keys` is the exact list produced by the
+   * analysis (repeat a key to delete several identical copies). Returns at once.
+   * Poll CC.status(); stop with CC.stop().
+   */
+  CC.startDelete = (keys, opts = {}) => {
+    if (CC.job && CC.job.running) return { ok: false, error: 'ALREADY_RUNNING' };
+    const chk = CC.check();
+    if (!chk.ok) return { ok: false, error: 'STRUCTURE_CHANGED', problems: chk.problems };
+    const verb = chk.info.deleteVerb;
+    const pauseMs = Math.max(400, opts.pauseMs || 900);
+    const job = (CC.job = { running: true, total: keys.length, deleted: [], skipped: [], failed: [], stopReason: null, startedAt: new Date().toISOString() });
+
+    (async () => {
+      let streak = 0;
+      for (const key of keys) {
+        if (!job.running) { job.stopReason = job.stopReason || 'STOPPED_BY_USER'; break; }
+        const p = panel();
+        if (!p) { job.stopReason = 'PANEL_CLOSED'; break; }
+        const rows = fileRows(table(p)).map(parseRow);
+        const row = rows.find((r) => r.key === key);
+        if (!row) { job.skipped.push({ key, why: 'NOT_LISTED' }); continue; }
+        if (!row.name) { job.skipped.push({ key, why: 'UNNAMED_NEVER_DELETED' }); continue; }
+        const before = rows.filter((r) => r.key === key).length;
+        const tr = fileRows(table(p))[row.i];
+        const btn = [...tr.querySelectorAll('button[aria-label]')].find((b) => norm(b.getAttribute('aria-label')).includes(row.name));
+        if (!btn || norm(btn.getAttribute('aria-label')).replace(row.name, '').replace(/[?:]/g, '').trim() !== verb) {
+          job.stopReason = 'BUTTON_CHANGED'; break;
+        }
+        btn.click();
+        let c = null;
+        for (let i = 0; i < 20 && !(c && c.button); i++) { await sleep(200); c = confirmDialogFor(row.name, verb, p); }
+        if (!c || !c.button) {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          job.stopReason = 'CONFIRM_NOT_FOUND';
+          break;
+        }
+        c.button.click();
+        let gone = false;
+        for (let i = 0; i < 30; i++) { await sleep(250); const n = countKey(key); if (n >= 0 && n < before) { gone = true; break; } }
+        if (gone) { job.deleted.push(key); streak = 0; }
+        else { job.failed.push(key); streak++; if (streak >= 3) { job.stopReason = 'THREE_FAILURES_IN_A_ROW'; break; } }
+        await sleep(pauseMs);
+      }
+      job.running = false;
+      job.finishedAt = new Date().toISOString();
+      if (!job.stopReason) job.stopReason = 'DONE';
+    })();
+
+    return { ok: true, started: keys.length, verb, pauseMs };
+  };
+
+  CC.stop = () => {
+    if (CC.job) { CC.job.running = false; CC.job.stopReason = 'STOPPED_BY_USER'; }
+    return CC.status();
+  };
+
+  /** Progress. `since` lets the caller fetch only new deleted keys for its journal. */
+  CC.status = (since = 0) => {
+    const j = CC.job;
+    if (!j) return { running: false, job: null };
+    return {
+      running: j.running,
+      total: j.total,
+      deletedCount: j.deleted.length,
+      failedCount: j.failed.length,
+      skippedCount: j.skipped.length,
+      stopReason: j.running ? null : j.stopReason,
+      newDeleted: j.deleted.slice(since),
+      failed: j.failed,
+      skipped: j.skipped,
+    };
+  };
+
+  return { loaded: true, version: CC.version };
+})();
