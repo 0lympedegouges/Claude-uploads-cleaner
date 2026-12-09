@@ -265,11 +265,16 @@
         }
         btn.click();
         let c = null;
-        for (let i = 0; i < 20 && !(c && c.button); i++) { await sleep(200); c = confirmDialogFor(row.name, verb, p); }
+        // The confirmation can take several seconds when claude.ai is slow: wait up to 10 s.
+        for (let i = 0; i < 50 && !(c && c.button); i++) { await sleep(200); c = confirmDialogFor(row.name, verb, p); }
         if (!c || !c.button) {
+          // Close whatever opened, count it as a failure, and stop only after 3 in a row.
+          if (c && c.dialog) { const cancel = [...c.dialog.querySelectorAll('button')].find((b) => norm(text(b)) !== verb); if (cancel) cancel.click(); }
           document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-          job.stopReason = 'CONFIRM_NOT_FOUND';
-          break;
+          job.failed.push(key);
+          if (++streak >= 3) { job.stopReason = 'CONFIRM_NOT_FOUND'; break; }
+          await sleep(3000);
+          continue;
         }
         c.button.click();
         let gone = false;
