@@ -32,7 +32,7 @@ Copy `templates/report.html` and replace the single line `const DATA = null; // 
 ```
 
 - `status` — analysis: `delete`, `doubt`, `keep`. Result: `deleted`, `failed`, `keep`.
-- `reason` — one of `useless`, `useful`, `doubt_answer`, `cannot_tell`, `no_answer`, `nobody_vouched`, `protected_keyword`, `protected_project`, `too_recent`, `unknown_age`, `unnamed`, `extra_copy`, `newest_copy`, `orphan`, `count_mismatch`, `user_choice`. The template turns them into plain sentences in English and French.
+- `reason` — one of `useless`, `useful`, `doubt_answer`, `cannot_tell`, `no_answer`, `nobody_vouched`, `protected_keyword`, `protected_project`, `too_recent`, `unknown_age`, `unnamed`, `extra_copy`, `newest_copy`, `orphan`, `orphan_image`, `count_mismatch`, `user_choice`. The template turns them into plain sentences in English and French.
 - `owners` — chat/project titles that received the file (may be empty).
 - `duplicateOf` — number of copies with the same name and size (omit or 1 if unique).
 

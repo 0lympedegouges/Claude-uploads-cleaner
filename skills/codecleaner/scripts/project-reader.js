@@ -34,7 +34,7 @@
   const DOWNLOAD = /^(télécharger|download)\s+(.+\.[A-Za-z0-9]{1,6})$/i;
   const FILE_NAME = /^[^\n\/\\]{1,150}\.(png|jpe?g|gif|webp|heic|pdf|docx?|xlsx?|csv|pptx?|txt|md|json|zip|mp4|mov|mp3|wav|m4a|html?|css|js|py|ps1|bat|xml|svg|odt|ods|rtf|epub)$/i;
   const FILE_SRC = /\/files\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\//i;
-  const ACTIVE_FILTER = /^(actives?|active)$/i;
+  const FILTER_BUTTON = /^(filtrer|filter|actives?|active)$/i;
   const ARCHIVED = /^(archivées?|archived)$/i;
   const LOAD_MORE_LIST = /^(charger plus|afficher plus|load more|show more)$/i;
 
@@ -213,8 +213,10 @@
     };
     if (!(await go('/chats'))) { C.errors.push('cannot open conversation list'); C.chatsComplete = false; return links; }
     await scrollAll();
-    // Archived conversations hide behind the list filter ("Active ▾" → "Archived").
-    const filter = [...mainEl().querySelectorAll('button')].find((b) => ACTIVE_FILTER.test(b.innerText.trim()));
+    // Archived conversations have their own list (verified December 2026: /chats?surface=archived).
+    if (await go('/chats?surface=archived')) { await scrollAll(); return links; }
+    // Fallback: the list filter menu ("Filter ▾" → "Archived").
+    const filter = [...mainEl().querySelectorAll('button')].find((b) => FILTER_BUTTON.test(b.innerText.trim()));
     if (filter) {
       filter.click();
       await sleep(800);

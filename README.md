@@ -99,8 +99,8 @@ codecleaner works on real accounts (tested in December 2026: full read of 7 proj
 ## Limits
 
 - claude.ai doesn't say which conversation an upload belongs to, so codecleaner reads every project and conversation to find where each file appears. When it can't tell, the file is kept.
-- Images shown as thumbnails without a name can't be matched to the uploads list. codecleaner counts them and tells you which places have some; in that case files found nowhere ("orphans") stay **in doubt** instead of being deleted.
-- **Files from deleted conversations** stay in your account. codecleaner calls them orphans and asks you once what to do with them (delete / in doubt / keep).
+- **Files found nowhere** (their conversation was deleted, so you can't even open them any more) are deleted by default — but only if codecleaner read *every* project and conversation to the end and the file truly appears nowhere. You can choose "in doubt" or "keep" instead.
+- Some places show images as thumbnails without a name, which can't be matched to the uploads list. So an *image* found nowhere stays **in doubt** when such thumbnails exist on the same side (normal chats vs projects). Other files (PDF, Word, …) are not affected.
 - Reading is free (nothing is sent). **Asking** a project or chat adds one message and uses some quota — only places that contain files are asked, and answers are remembered.
 - Reading conversations (not projects) has been written for the current claude.ai layout but not yet tested on an account with many conversations — feedback welcome.
 - The first analysis of a big account takes a while (it runs on its own in the background). Later runs reuse saved answers.

@@ -99,8 +99,8 @@ codecleaner fonctionne sur de vrais comptes (testé en décembre 2026 : lecture 
 ## Limites
 
 - claude.ai n'indique pas à quelle conversation appartient un fichier importé. codecleaner lit donc chaque projet et chaque conversation pour retrouver où chaque fichier apparaît. Quand il ne peut pas savoir, le fichier est gardé.
-- Les images affichées en vignette sans nom ne peuvent pas être reliées à la liste des fichiers importés. codecleaner les compte et vous dit où il y en a. Dans ce cas, les fichiers retrouvés nulle part (les « orphelins ») restent **en doute** au lieu d'être supprimés.
-- **Les fichiers des conversations supprimées** restent dans votre compte. codecleaner les appelle des orphelins et vous demande une fois quoi en faire (supprimer / en doute / garder).
+- **Les fichiers retrouvés nulle part** (leur conversation a été supprimée : vous ne pouvez même plus les ouvrir) sont supprimés par défaut. Mais seulement si codecleaner a lu *tous* les projets et toutes les conversations jusqu'au bout, et que le fichier n'apparaît vraiment nulle part. Vous pouvez choisir « en doute » ou « garder » à la place.
+- Certains endroits affichent des images en vignette sans nom, impossibles à relier à la liste des fichiers importés. Une *image* retrouvée nulle part reste donc **en doute** quand il existe de telles vignettes du même côté (chats classiques ou projets). Les autres fichiers (PDF, Word…) ne sont pas concernés.
 - Lire ne coûte rien (rien n'est envoyé). **Interroger** un projet ou un chat ajoute un message et consomme un peu de quota. Seuls les endroits qui contiennent des fichiers sont interrogés, et les réponses sont mémorisées.
 - La lecture des conversations (hors projets) est écrite pour la page actuelle de claude.ai, mais n'a pas encore été testée sur un compte avec beaucoup de conversations. Vos retours sont les bienvenus.
 - La première analyse d'un gros compte prend du temps (elle tourne toute seule en arrière-plan). Les suivantes réutilisent les réponses enregistrées.

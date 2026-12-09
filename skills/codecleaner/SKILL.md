@@ -39,7 +39,7 @@ You help someone — often **not** a technical person — clean the files they u
   "minAgeDays": 30,
   "protectedProjects": ["Work project"],
   "protectedKeywords": ["acme"],
-  "orphanPolicy": "doubt",
+  "orphanPolicy": "delete",
   "askChats": true,
   "pauseMs": 900
 }
@@ -58,7 +58,7 @@ You help someone — often **not** a technical person — clean the files they u
 1. "Are there projects or conversations I must **never** touch?" → `protectedProjects`.
 2. "Are there words that, if they appear in a file name, mean the file must be kept?" (example: a client or employer name) → `protectedKeywords`. Matching is case- and accent-insensitive.
 3. "Files uploaded recently are usually still in use. Ignore files younger than how many days? (default 30)" → `minAgeDays`. Any whole number ≥ 0.
-4. "When you delete a conversation, its files stay in your account. For files whose conversation no longer exists (orphans), should I put them in *to delete*, *in doubt*, or *keep* them?" → `orphanPolicy` = `delete` | `doubt` | `keep` (default `doubt`). Explain that protections, minimum age and project claims still apply first.
+4. "When you delete a conversation, its files stay in your account. For files whose conversation no longer exists (orphans), should I put them in *to delete*, *in doubt*, or *keep* them?" → `orphanPolicy` = `delete` | `doubt` | `keep` (recommended and default: `delete` — a file found nowhere can no longer even be opened from claude.ai). Explain that protections, minimum age and project claims still apply first.
 5. Save `config.json` and show it back in plain words. The user can change any of it later by just saying so.
 
 ## Step 1 — ANALYSE (deletes nothing)
@@ -72,7 +72,7 @@ Use two tabs: tab A on the Uploaded files page (`uploads-page.js`, `decide.js`),
 1. **List the uploads** (tab A): repeat `__cc.loadAll()` until `more` is false, then `__cc.summary()` for the counts.
 2. **Read every project and conversation** (tab B): paste `scripts/project-reader.js`, then `__reader.start({ readOnly: config.protectedProjects })`. It opens every project (all threads, resolved ones too) and every conversation (active and archived), loads each full history, and notes file names — it writes nothing and costs no quota. Poll `__reader.status()`; when done, read `__reader.summary()` (one line per place). Resume after a crash with `start({ skip: [paths already done] })`.
 3. **Estimate, then ask** (see `references/interrogation.md`): only places that contain files and have no saved answer need asking. Tell the user how many, roughly how long, and that each question adds one message and uses some quota. Get a yes (offer batches). Then, per place, open it in tab B, paste `scripts/asker.js`, call `__asker.ask(question)` and poll `__asker.status()`; save `parsed` in `answers.json` right away. Answers the user already collected by hand count too.
-4. **Decide** (tab A): paste `scripts/decide.js` and call `__decide.run({ today, minAgeDays, protectedKeywords, keepNames, answers, answeredNone, orphanPolicy })`. It applies the rules below inside the page and returns only the counts plus `orphansDeletable` / `whyNot`. If `whyNot` lists places "not fully read" or with "attachments without a visible name", orphans stay in doubt: tell the user which places, in plain words, and let them decide.
+4. **Decide** (tab A): paste `scripts/decide.js` and call `__decide.run({ today, minAgeDays, protectedKeywords, keepNames, answers, answeredNone, orphanPolicy })`. It applies the rules below inside the page and returns only the counts plus `orphansDeletable` / `notes`. Explain any `notes` in plain words (places not fully read, images without a visible name) and let the user decide.
 5. **Write the reports** (`references/reports.md`): `reports/<date>-analysis.html` + `.csv`, built from `templates/report.html` with the data from `__decide.reportData(lang, 'analysis', { keepDetail: false })` (kept files are summarised by reason so the data stays small). Open the HTML for the user.
 6. **Show the three lists** in chat, counts first:
    - 🗑️ **To delete** — every owner said "no longer useful".
@@ -90,7 +90,7 @@ For each uploaded file row (name, size, date, surface):
 4. **Received by a protected project or chat** → KEEP (protected). Protected places are *read* (attachment names only) so their files can be recognised, but never asked anything and never cleaned.
 5. Gather the verdicts of every chat/project that received a file with this **name**:
    - nobody mentioned it → it is an **orphan** (its conversation was probably deleted). Apply `orphanPolicy`: `delete` → DELETE (reason `orphan`), `doubt` → DOUBT (reason `orphan`), `keep` → KEEP (reason `nobody_vouched`).
-     **Safety:** orphans may only be classed DELETE if *every* existing chat and project — protected ones included — was read completely. If any place could not be read, or only shows technical file IDs, every orphan goes to DOUBT instead, because its owner might be that place.
+     **Safety:** orphans may only be classed DELETE if *every* existing chat and project — protected ones included — was read completely; otherwise every orphan goes to DOUBT, because its owner might be the unread place. Places can also show **images without a visible name** (thumbnails): an *image* orphan uploaded on the same side (normal chat vs project/Code) could be one of them, so it goes to DOUBT (reason `orphan_image`). Non-image orphans are not affected — thumbnails are always images.
    - anyone said USEFUL → KEEP (still useful).
    - anyone said DOUBT, "can't tell", didn't answer, or only sees technical IDs → DOUBT.
    - everyone who mentioned it said USELESS → go to 6.

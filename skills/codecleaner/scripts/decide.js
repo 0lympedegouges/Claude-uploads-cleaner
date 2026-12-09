@@ -12,7 +12,7 @@
  *     keepNames: ['contract.pdf'],          // names the user or the projects said to keep
  *     answers: { '<place path>': { 'file.pdf': 'USELESS' | 'USEFUL' | 'DOUBT' } },  // optional
  *     answeredNone: ['<place path>'],         // places whose answer was "I need none of my files"
- *     orphanPolicy: 'doubt' | 'delete' | 'keep',
+ *     orphanPolicy: 'delete' (default) | 'doubt' | 'keep',
  *   })  → counts per status/reason, and whether orphans could be deleted (and why not)
  *
  *   __decide.plan()               → the full plan (also in localStorage 'codecleaner-plan')
@@ -23,6 +23,8 @@
 (() => {
   const N = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ').trim();
   const D = (window.__decide = {});
+  const IMAGE = /\.(png|jpe?g|gif|webp|heic|bmp|tiff?)$/i;
+  const CHAT_SURFACE = /^(conversations?|chats?|discussions?)$/i; // uploads made in a normal chat
 
   D.run = (o = {}) => {
     if (!window.__cc || !__cc.list) return { ok: false, error: 'LOAD uploads-page.js FIRST' };
@@ -34,17 +36,20 @@
     const keepNames = new Set((o.keepNames || []).map(N));
     const answers = o.answers || {};
     const none = new Set(o.answeredNone || []);
-    const policy = o.orphanPolicy || 'doubt';
+    const policy = o.orphanPolicy || 'delete';
 
     // Who mentions which name, and how many copies.
     const protectedNames = {};
     const claims = {}; // name -> [{ place, copies, verdict }]
     const notes = [];
-    let everythingKnown = crawl.chatsComplete !== false;
+    // allRead: every place was read to the end. Unnamed attachments are image thumbnails, so they
+    // only cast doubt on IMAGE orphans uploaded on the same surface (chat vs project/code).
+    let allRead = crawl.chatsComplete !== false;
+    const unnamedIn = { chat: 0, project: 0 };
     if (crawl.chatsComplete === false) notes.push('conversations: the list (or the archived list) could not be fully read');
     for (const [path, p] of Object.entries(crawl.places)) {
-      if (!p.complete) { everythingKnown = false; notes.push(`${p.name}: not fully read`); }
-      if (p.unnamed > 0) { everythingKnown = false; notes.push(`${p.name}: ${p.unnamed} attachments without a visible name`); }
+      if (!p.complete) { allRead = false; notes.push(`${p.name}: not fully read`); }
+      if (p.unnamed > 0) { unnamedIn[p.kind === 'chat' ? 'chat' : 'project'] += p.unnamed; notes.push(`${p.name}: ${p.unnamed} images without a visible name (image orphans of that kind stay in doubt)`); }
       for (const [name, copies] of Object.entries(p.files)) {
         const n = N(name);
         if (p.protected) { protectedNames[n] = Math.max(protectedNames[n] || 0, copies); continue; }
@@ -74,8 +79,11 @@
       const c = claims[n];
       if (!c) {
         if (policy === 'keep') return set('keep', 'nobody_vouched');
-        if (policy === 'delete' && everythingKnown) return set('delete', 'orphan');
-        return set('doubt', 'orphan');
+        if (policy !== 'delete' || !allRead) return set('doubt', 'orphan');
+        const image = IMAGE.test(r.name);
+        const side = CHAT_SURFACE.test(r.surface) ? 'chat' : 'project';
+        if (image && unnamedIn[side] > 0) return set('doubt', 'orphan_image');
+        return set('delete', 'orphan');
       }
       if (c.some((x) => x.verdict === 'USEFUL')) return set('keep', 'useful');
       if (c.some((x) => x.verdict !== 'USELESS')) return set('doubt', 'doubt_answer');
@@ -104,8 +112,8 @@
       doubt: plan.filter((p) => p.status === 'doubt').length,
       keep: plan.filter((p) => p.status === 'keep').length,
       counts,
-      orphansDeletable: policy === 'delete' && everythingKnown,
-      whyNot: everythingKnown ? [] : notes.slice(0, 10),
+      orphansDeletable: policy === 'delete' && allRead,
+      notes: notes.slice(0, 10),
     };
   };
 
