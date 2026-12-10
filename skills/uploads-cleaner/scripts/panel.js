@@ -13,7 +13,7 @@
  */
 (() => {
   // Bump when the panel changes: a panel left on the page by an older version is replaced, not reused.
-  const BUILD = '2026-12-10.3';
+  const BUILD = '2026-12-10.4';
   const old = document.getElementById('uploads-cleaner-panel');
   if (window.__ccPanel && old) {
     if (window.__ccPanel.build === BUILD) { window.__ccPanel.show(); return { loaded: true }; }
@@ -77,6 +77,7 @@
       yes: (n) => `Oui, supprimer ${n} fichiers`, cancel: 'Annuler',
       deleting: (d, t) => `Suppression : ${d} / ${t}`,
       cleanDone: (d, f) => `Terminé : ${d} supprimé(s), ${f} échec(s).`,
+      skipped: (n, why) => `${n} fichier(s) ignoré(s) : ${why}.`, notListed: 'introuvables dans la liste (déjà supprimés, ou la liste a changé depuis l\'analyse : relancez « Analyser »)', unnamedSkip: 'sans nom, jamais supprimés',
       stopReason: {
         DONE: '', STOPPED_BY_USER: 'Arrêté à votre demande.',
         PANEL_CLOSED: 'La liste a été fermée. Rouvrez-la puis relancez : ce qui est déjà supprimé n\'est pas refait.',
@@ -131,6 +132,7 @@
       yes: (n) => `Yes, delete ${n} files`, cancel: 'Cancel',
       deleting: (d, t) => `Deleting: ${d} / ${t}`,
       cleanDone: (d, f) => `Finished: ${d} deleted, ${f} failed.`,
+      skipped: (n, why) => `${n} file(s) skipped: ${why}.`, notListed: 'not found in the list (already deleted, or the list changed since the analysis: run "Analyse" again)', unnamedSkip: 'no name, never deleted',
       stopReason: {
         DONE: '', STOPPED_BY_USER: 'Stopped as you asked.',
         PANEL_CLOSED: 'The list was closed. Reopen it and start again: what is already deleted is not redone.',
@@ -185,6 +187,7 @@
       yes: (n) => `Sí, eliminar ${n} archivos`, cancel: 'Cancelar',
       deleting: (d, t) => `Eliminando: ${d} / ${t}`,
       cleanDone: (d, f) => `Terminado: ${d} eliminado(s), ${f} fallo(s).`,
+      skipped: (n, why) => `${n} archivo(s) omitido(s): ${why}.`, notListed: 'no están en la lista (ya eliminados, o la lista cambió desde el análisis: vuelve a pulsar «Analizar»)', unnamedSkip: 'sin nombre, nunca se eliminan',
       stopReason: {
         DONE: '', STOPPED_BY_USER: 'Detenido a petición tuya.',
         PANEL_CLOSED: 'La lista se cerró. Vuelve a abrirla y empieza de nuevo: lo ya eliminado no se repite.',
@@ -239,6 +242,7 @@
       yes: (n) => `是的，删除 ${n} 个文件`, cancel: '取消',
       deleting: (d, t) => `删除中：${d} / ${t}`,
       cleanDone: (d, f) => `完成：已删除 ${d} 个，失败 ${f} 个。`,
+      skipped: (n, why) => `已跳过 ${n} 个文件：${why}。`, notListed: '在列表中找不到（已被删除，或分析后列表有变化：请重新点击“分析”）', unnamedSkip: '没有名称，永不删除',
       stopReason: {
         DONE: '', STOPPED_BY_USER: '已按你的要求停止。',
         PANEL_CLOSED: '列表已关闭。请重新打开后再开始：已删除的不会重复处理。',
@@ -293,6 +297,7 @@
       yes: (n) => `نعم، احذف ${n} ملف`, cancel: 'إلغاء',
       deleting: (d, t) => `جارٍ الحذف: ${d} / ${t}`,
       cleanDone: (d, f) => `انتهى: حُذف ${d}، وفشل ${f}.`,
+      skipped: (n, why) => `تم تخطي ${n} ملف: ${why}.`, notListed: 'غير موجودة في القائمة (حُذفت سابقًا، أو تغيّرت القائمة منذ التحليل: أعد تشغيل «تحليل»)', unnamedSkip: 'بلا اسم، لا تُحذف أبدًا',
       stopReason: {
         DONE: '', STOPPED_BY_USER: 'أُوقف بناءً على طلبك.',
         PANEL_CLOSED: 'أُغلقت القائمة. أعد فتحها وابدأ من جديد: ما حُذف لن يُعاد.',
@@ -725,6 +730,10 @@
   }
   async function startClean(keys) {
     if (!(await openList())) return;
+    // The list only shows its first page when it opens: load all of it, or the files further
+    // down would be "not listed" and skipped.
+    let lr;
+    do { lr = await window.__cc.loadAll(8000); say('clean', T.loading(lr.count || 0)); } while (lr.ok && lr.more);
     const chk = window.__cc.check();
     if (!chk.ok) { say('clean', h('p', { class: 'warn' }, T.stopReason.STRUCTURE_CHANGED)); return; }
     const r = window.__cc.startDelete(keys, { pauseMs: 900 });
@@ -743,9 +752,12 @@
     if (st.running) { renderClean(); return; }
     s4.actions.replaceChildren(h('button', { onclick: (e) => openReport('result', e.currentTarget) }, T.report));
     const why = T.stopReason[st.stopReason] != null ? T.stopReason[st.stopReason] : st.stopReason;
-    const clean = st.stopReason === 'DONE' && !st.failedCount;
+    const clean = st.stopReason === 'DONE' && !st.failedCount && !st.skipped.some((s) => s.why === 'NOT_LISTED');
+    const byWhy = {};
+    st.skipped.forEach((s) => { byWhy[s.why] = (byWhy[s.why] || 0) + 1; });
+    const skippedLines = Object.entries(byWhy).map(([w, n]) => h('p', { class: w === 'NOT_LISTED' ? 'warn' : 'muted' }, T.skipped(n, w === 'NOT_LISTED' ? T.notListed : w === 'UNNAMED_NEVER_DELETED' ? T.unnamedSkip : w)));
     s4.s.classList.toggle('ok', clean);
-    say('clean', clean ? h('p', { class: 'ok' }, T.cleanDone(st.deletedCount, st.failedCount)) : T.cleanDone(st.deletedCount, st.failedCount), why ? h('p', { class: st.stopReason === 'STOPPED_BY_USER' ? 'muted' : 'warn' }, why) : null);
+    say('clean', clean ? h('p', { class: 'ok' }, T.cleanDone(st.deletedCount, st.failedCount)) : T.cleanDone(st.deletedCount, st.failedCount), skippedLines, why ? h('p', { class: st.stopReason === 'STOPPED_BY_USER' ? 'muted' : 'warn' }, why) : null);
   }
 
   s3.actions.append(h('button', { onclick: openList }, T.openList), h('button', { class: 'main', onclick: analyse }, T.analyse));
