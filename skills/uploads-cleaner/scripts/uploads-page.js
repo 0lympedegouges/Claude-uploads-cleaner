@@ -17,7 +17,7 @@
  */
 (() => {
   const CC = (window.__cc = window.__cc || {});
-  CC.version = '0.3.2';
+  CC.version = '0.3.3';
 
   // ---- shared by every uploads-cleaner script (identical copy in each file) ----
   // 1. Pauses that keep their pace in a background tab: Chrome slows the page's own
@@ -366,16 +366,49 @@
     const pauseMs = Math.max(400, opts.pauseMs || 900);
     const job = (CC.job = { running: true, total: keys.length, deleted: [], skipped: [], failed: [], stopReason: null, startedAt: new Date().toISOString() });
 
+    // A hidden window (minimised, or fully covered) is put to sleep by the browser: claude.ai's
+    // confirmation window then never shows up. That is not a page change: wait until the window
+    // is visible again and try the same file again, instead of counting failures and stopping.
+    let wasHidden = false;
+    const onVis = () => { if (document.hidden) wasHidden = true; };
+    const waitVisible = async () => {
+      while (document.hidden && job.running) { job.pausedHidden = true; await sleep(500); }
+      if (job.pausedHidden) { job.pausedHidden = false; await sleep(1500); }
+    };
+    const closeDialogs = (c) => {
+      if (c && c.dialog) { const cancel = [...c.dialog.querySelectorAll('button')].find((b) => norm(text(b)) !== verb); if (cancel) cancel.click(); }
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    };
+
     (async () => {
       CCT.hold();
+      document.addEventListener('visibilitychange', onVis);
       let streak = 0;
-      for (const key of keys) {
+      let hiddenRetries = 0;
+      let pending = null; // { key, before } of a file retried after the window was hidden
+      for (let k = 0; k < keys.length; k++) {
+        const key = keys[k];
         if (!job.running) { job.stopReason = job.stopReason || 'STOPPED_BY_USER'; break; }
         // Never click while the person is using the page: wait until they stop for 3 s.
         if (CCT.userActive()) { job.pausedForUser = true; await CCT.userIdle(); job.pausedForUser = false; }
+        await waitVisible();
         if (!job.running) { job.stopReason = job.stopReason || 'STOPPED_BY_USER'; break; }
         const p = panel();
         if (!p) { job.stopReason = 'PANEL_CLOSED'; break; }
+        // A retried file may have been deleted after all while the window was hidden.
+        if (pending && pending.key === key) {
+          const n = countKey(key);
+          if (n >= 0 && n < pending.before) { job.deleted.push(key); pending = null; streak = 0; hiddenRetries = 0; continue; }
+        }
+        pending = null;
+        wasHidden = document.hidden;
+        const retryHidden = async (before, c) => {
+          closeDialogs(c);
+          hiddenRetries++;
+          pending = { key, before };
+          k--; // same file again
+          await waitVisible();
+        };
         const rows = fileRows(table(p)).map(parseRow);
         const row = rows.find((r) => r.key === key);
         if (!row) { job.skipped.push({ key, why: 'NOT_LISTED' }); continue; }
@@ -391,9 +424,9 @@
         // The confirmation can take several seconds when claude.ai is slow: wait up to 10 s.
         for (let i = 0; i < 50 && !(c && c.button); i++) { await sleep(200); c = confirmDialogFor(row.name, verb, p); }
         if (!c || !c.button) {
+          if ((wasHidden || document.hidden) && hiddenRetries < 5) { await retryHidden(before, c); continue; }
           // Close whatever opened, count it as a failure, and stop only after 3 in a row.
-          if (c && c.dialog) { const cancel = [...c.dialog.querySelectorAll('button')].find((b) => norm(text(b)) !== verb); if (cancel) cancel.click(); }
-          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          closeDialogs(c);
           job.failed.push(key);
           if (++streak >= 3) { job.stopReason = 'CONFIRM_NOT_FOUND'; break; }
           await sleep(3000);
@@ -402,15 +435,17 @@
         c.button.click();
         let gone = false;
         for (let i = 0; i < 30; i++) { await sleep(250); const n = countKey(key); if (n >= 0 && n < before) { gone = true; break; } }
-        if (gone) { job.deleted.push(key); streak = 0; }
+        if (gone) { job.deleted.push(key); streak = 0; hiddenRetries = 0; }
+        else if ((wasHidden || document.hidden) && hiddenRetries < 5) { await retryHidden(before, null); continue; }
         else { job.failed.push(key); streak++; if (streak >= 3) { job.stopReason = 'THREE_FAILURES_IN_A_ROW'; break; } }
         await sleep(pauseMs);
       }
       job.running = false;
       job.finishedAt = new Date().toISOString();
       if (!job.stopReason) job.stopReason = 'DONE';
+      document.removeEventListener('visibilitychange', onVis);
       CCT.free();
-    })().catch((e) => { job.running = false; job.stopReason = job.stopReason || 'ERROR: ' + e.message; CCT.free(); });
+    })().catch((e) => { job.running = false; job.stopReason = job.stopReason || 'ERROR: ' + e.message; document.removeEventListener('visibilitychange', onVis); CCT.free(); });
 
     return { ok: true, started: keys.length, verb, pauseMs };
   };
@@ -432,6 +467,7 @@
       skippedCount: j.skipped.length,
       stopReason: j.running ? null : j.stopReason,
       pausedForUser: !!j.pausedForUser,
+      pausedHidden: !!j.pausedHidden,
       hiddenTab: document.hidden,
       newDeleted: j.deleted.slice(since),
       failed: j.failed,
