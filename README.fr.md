@@ -57,6 +57,8 @@ Chaque PDF, capture d'écran, CV ou photo que vous glissez dans une conversation
 
 L'extension et le marque-page ouvrent le même petit panneau sur claude.ai, qui vous guide en 4 étapes : **Lire** (gratuit, rien n'est envoyé), **Demander** (facultatif, consomme un peu de quota), **Analyser** (ne supprime rien, avec un rapport) et **Nettoyer** (seulement après votre confirmation). Le panneau est disponible en français, anglais, espagnol, chinois et arabe. Avec le skill, c'est Claude qui fait tout, répond à vos questions et s'adapte si claude.ai change.
 
+**Vous utilisez l'app Claude sur ordinateur ?** Lancez l'outil dans votre navigateur : l'app et claude.ai partagent le même compte et les mêmes fichiers importés, donc nettoyer depuis le navigateur nettoie aussi l'app. L'app elle-même ne peut pas faire tourner d'extension ni de marque-page.
+
 ## Installer l'extension (tutoriel)
 
 L'extension n'est pas sur le Chrome Web Store : elle se télécharge ici, sur GitHub. L'installation prend deux minutes.

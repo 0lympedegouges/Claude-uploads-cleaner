@@ -52,6 +52,8 @@ Cada PDF, captura de pantalla, currículum o foto que arrastras a una conversaci
 
 La extensión y el marcador abren el mismo panel pequeño en claude.ai, que te guía en 4 pasos: **Leer** (gratis, no se envía nada), **Preguntar** (opcional, consume algo de cuota), **Analizar** (no elimina nada, con un informe) y **Limpiar** (solo después de tu confirmación). El panel está disponible en español, inglés, francés, chino y árabe. Con el skill, Claude lo hace todo, responde a tus preguntas y se adapta si claude.ai cambia.
 
+**¿Usas la aplicación de escritorio de Claude?** Usa la herramienta en tu navegador: la aplicación y claude.ai comparten la misma cuenta y los mismos archivos subidos, así que limpiar desde el navegador limpia también la aplicación. La aplicación en sí no puede ejecutar extensiones ni marcadores.
+
 ## Instalar la extensión (tutorial)
 
 La extensión no está en la Chrome Web Store: se descarga aquí, desde GitHub. Se instala en dos minutos.

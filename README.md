@@ -57,6 +57,8 @@ Every PDF, screenshot, résumé or photo you drop into a Claude conversation sta
 
 The extension and the bookmarklet open the same small panel on claude.ai, which walks you through 4 steps: **Read** (free, nothing is sent), **Ask** (optional, uses some quota), **Analyse** (deletes nothing, with a report) and **Clean** (only after you confirm). The panel speaks English, French, Spanish, Chinese and Arabic. With the skill, Claude does everything, answers your questions and adapts if claude.ai changes.
 
+**Using the Claude desktop app?** Run the tool in your web browser: the app and claude.ai share the same account and the same uploaded files, so cleaning in the browser cleans the app too. The desktop app itself cannot run extensions or bookmarklets.
+
 ## Installing the extension (tutorial)
 
 The extension is not on the Chrome Web Store: you download it here, from GitHub. It takes two minutes.

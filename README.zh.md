@@ -3,7 +3,7 @@
 # 🧹 Claude Uploads Cleaner
 
 **你知道自己给 Claude 发过多少个文件吗？**
-Claude Uploads Cleaner（`Uploads Cleaner`）会找出哪些文件仍然有用，只删除不再有人需要的文件。
+Claude Uploads Cleaner会找出哪些文件仍然有用，只删除不再有人需要的文件。
 
 [English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · 中文 · [العربية](README.ar.md)
 
@@ -51,6 +51,8 @@ Claude Uploads Cleaner（`Uploads Cleaner`）会找出哪些文件仍然有用�
 | 🤖 **技能** | 使用 Claude Code 的付费用户 | Claude Code 以及 Claude 可以操作的浏览器 |
 
 扩展和书签工具会在 claude.ai 上打开同一个小面板，分 4 步引导你：**读取**（免费，不发送任何内容）、**询问**（可选，会消耗少量额度）、**分析**（不删除任何内容，附带报告）和 **清理**（仅在你确认之后）。面板支持中文、英语、法语、西班牙语和阿拉伯语。使用技能时，由 Claude 完成所有操作、回答你的问题，并在 claude.ai 变化时自动调整。
+
+**使用 Claude 桌面应用？** 请在浏览器中使用本工具：桌面应用和 claude.ai 共用同一个账户和同一批上传文件，所以在浏览器中清理也会清理应用中的文件。桌面应用本身无法运行扩展或书签工具。
 
 ## 安装扩展（教程）
 
