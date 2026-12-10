@@ -17,7 +17,7 @@
  */
 (() => {
   const CC = (window.__cc = window.__cc || {});
-  CC.version = '0.3.1';
+  CC.version = '0.3.2';
 
   // ---- shared by every uploads-cleaner script (identical copy in each file) ----
   // 1. Pauses that keep their pace in a background tab: Chrome slows the page's own
@@ -118,7 +118,8 @@
       surface,
       location: location === '—' || location === '-' ? '' : location,
       key: [name, size, dateISO || dateText, surface].join(' | '),
-      hasButton: verbs.length > 0,
+      // Unnamed uploads (never deleted) only need some labelled button, as before.
+      hasButton: name ? verbs.length > 0 : !!tr.querySelector('button[aria-label]'),
       verb,
       verbs,
     };
@@ -229,7 +230,8 @@
     // and the decision rules always keep them because nobody can vouch for them.
     const unnamedRows = rows.filter((r) => !r.name).length;
     if (rows.length && unnamedRows > rows.length / 2) problems.push('NAMES_UNREADABLE: most rows have no readable file name in the first column.');
-    if (rows.some((r) => !r.hasButton)) problems.push('BUTTON_MISSING: some rows have no delete button labelled with the file name.');
+    const noButton = rows.filter((r) => !r.hasButton);
+    if (noButton.length) problems.push(`BUTTON_MISSING: some rows have no delete button labelled with the file name (${JSON.stringify(noButton.slice(0, 3).map((r) => r.name || r.size))}).`);
     if (rows.length && !deleteVerb) problems.push(`VERB_UNCLEAR: delete buttons do not share one label prefix (${JSON.stringify(verbs)}).`);
     const undated = rows.filter((r) => !r.dateISO).length;
     if (rows.length && undated === rows.length) problems.push('DATES_UNREADABLE: no upload date could be read (second column).');
