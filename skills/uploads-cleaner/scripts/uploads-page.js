@@ -6,9 +6,10 @@
  * It defines window.__cc and changes nothing on the page by itself.
  *
  * Design rules:
- *  - Language independent: never matches on visible words like "Delete" or
- *    "Supprimer". It reads the page structure and learns the delete verb from
- *    the delete buttons themselves.
+ *  - Language independent: it learns the delete verb from the buttons themselves
+ *    (the label shared by every row). Only when a row has several buttons naming
+ *    the file does it use a list of "delete" words (many languages), and failing
+ *    that, the last button of the row, as long as every row agrees.
  *  - Safe by default: every destructive step re-checks the page structure and
  *    stops at the first surprise instead of guessing.
  *  - Short calls: nothing here runs longer than ~35 s per call, so browser tools
@@ -124,7 +125,7 @@
   }
 
   // Words for "delete" in the languages claude.ai speaks; only used to choose between several buttons.
-  const DELETE_WORD = /supprim|delete|remove|eliminar|borrar|quitar|löschen|entfern|elimina|rimuov|excluir|remover|verwijder|usuń|削除|삭제|删除|移除|刪除|حذف|إزالة/i;
+  const DELETE_WORD = /supprim|delete|remove|eliminar|borrar|quitar|löschen|entfern|elimina|rimuov|cancella|excluir|remover|apagar|verwijder|usuń|удал|видал|smaz|odstran|sil\b|hapus|xóa|xoá|ta bort|slet|poista|törl|şterge|sterge|διαγρα|מחק|हटा|मिटा|ลบ|削除|삭제|删除|移除|刪除|حذف|إزالة/i;
   const verbOf = (label, name) => norm(label.replace(name, '').replace(/[?:«»"“”'']/g, ''));
   // The delete button of a row: the labelled button whose verb is the one the check learnt.
   const deleteButton = (tr, name, verb) => [...tr.querySelectorAll('button[aria-label]')]
@@ -134,9 +135,20 @@
     const named = rows.filter((r) => r.name && r.verbs.length);
     if (!named.length) return { verb: null, seen: [] };
     const seen = [...new Set(named.flatMap((r) => r.verbs))];
-    let common = seen.filter((v) => named.every((r) => r.verbs.includes(v)));
-    if (common.length > 1) common = common.filter((v) => DELETE_WORD.test(v));
-    return { verb: common.length === 1 ? common[0] : null, seen };
+    // Some rows have extra buttons naming the file ("Show conversations for X", "Download X"…):
+    // only a verb found on every row can be the delete button.
+    const common = seen.filter((v) => named.every((r) => r.verbs.includes(v)));
+    if (common.length === 1) return { verb: common[0], seen };
+    if (common.length > 1) {
+      // Several on every row: the one that reads as "delete" in the page's language…
+      const del = common.filter((v) => DELETE_WORD.test(v));
+      if (del.length === 1) return { verb: del[0], seen };
+      // …or, in a language the list above does not know, the last button of every row
+      // (where claude.ai puts delete), as long as it is the same on every row.
+      const last = [...new Set(named.map((r) => r.verbs[r.verbs.length - 1]))];
+      if (last.length === 1 && common.includes(last[0])) return { verb: last[0], seen };
+    }
+    return { verb: null, seen };
   }
 
   // "Load more" = a button after the table, outside it, with visible text.
