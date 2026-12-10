@@ -17,7 +17,7 @@
  */
 (() => {
   const CC = (window.__cc = window.__cc || {});
-  CC.version = '0.4.0';
+  CC.version = '0.4.1';
 
   // ---- shared by every uploads-cleaner script (identical copy in each file) ----
   // 1. Pauses that keep their pace in a background tab: Chrome slows the page's own
@@ -166,7 +166,9 @@
     const first = text(tds[0]).split('\n').map((s) => s.trim()).filter(Boolean);
     // Some uploads have no name at all: the first cell then only holds the size.
     const looksLikeSize = (s) => /^\d[\d.,]*\s?(B|KB|MB|GB|o|Ko|Mo|Go)$/i.test(s || '');
-    const unnamed = first.length === 1 && looksLikeSize(first[0]);
+    // (Seen in the wild: the size alone, or the size followed by other lines. A file name
+    // never looks like "7.1 KB", so a first line that does means there is no name.)
+    const unnamed = looksLikeSize(first[0]);
     const name = unnamed ? '' : norm(first[0] || '');
     const size = norm(unnamed ? first[0] : first[1] || '');
     const dateText = norm(text(tds[1]));
