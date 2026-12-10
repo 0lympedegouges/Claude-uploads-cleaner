@@ -17,7 +17,7 @@
  */
 (() => {
   const CC = (window.__cc = window.__cc || {});
-  CC.version = '0.3.3';
+  CC.version = '0.4.0';
 
   // ---- shared by every uploads-cleaner script (identical copy in each file) ----
   // 1. Pauses that keep their pace in a background tab: Chrome slows the page's own
@@ -68,6 +68,77 @@
   // ---- end of shared part ----
   const text = (el) => (el && el.innerText ? el.innerText : '').trim();
   const norm = (s) => (s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+
+  // ---------- learning claude.ai's own requests (so deleting goes on in a minimised window) ----------
+  // A minimised window is frozen by the browser: claude.ai no longer shows its confirmation
+  // windows, so clicking cannot work. Instead, the tool watches the requests claude.ai itself
+  // sends: the uploads list (file ids, names, dates) and, the first time a file is deleted
+  // the normal way (by clicking), the exact delete request. It then sends that same request
+  // for the next files. Nothing is written in advance: if claude.ai changes its requests, the
+  // tool learns nothing and simply keeps clicking, as before.
+  const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+  const NET = (window.__ccNet = window.__ccNet || { files: new Map(), recent: [], hooked: false, del: null, origFetch: null });
+  const sameOrigin = (u) => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } };
+  const plainHeaders = (h) => { try { return h ? Object.fromEntries(new Headers(h)) : undefined; } catch (e) { return undefined; } };
+  function harvest(json) {
+    const seen = new Set();
+    const walk = (v, depth) => {
+      if (!v || typeof v !== 'object' || depth > 8 || seen.has(v)) return;
+      seen.add(v);
+      if (Array.isArray(v)) { for (const x of v) walk(x, depth + 1); return; }
+      const id = ['file_uuid', 'uuid', 'id'].map((k) => v[k]).find((x) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x));
+      const name = ['file_name', 'filename', 'name'].map((k) => v[k]).find((x) => typeof x === 'string' && x.length < 300 && /\.[A-Za-z0-9]{1,6}$/.test(x.trim()));
+      const created = ['created_at', 'createdAt', 'uploaded_at', 'created'].map((k) => v[k]).find((x) => typeof x === 'string');
+      if (id && name) NET.files.set(id.toLowerCase(), { id: id.toLowerCase(), name: norm(name), created: created || null });
+      for (const k of Object.keys(v)) walk(v[k], depth + 1);
+    };
+    walk(json, 0);
+  }
+  if (!NET.hooked && typeof window.fetch === 'function') {
+    NET.hooked = true;
+    const orig = (NET.origFetch = window.fetch);
+    window.fetch = function (input, init) {
+      const p = orig.apply(this, arguments);
+      try {
+        const isReq = typeof Request !== 'undefined' && input instanceof Request;
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : isReq ? input.url : '';
+        const method = String((init && init.method) || (isReq && input.method) || 'GET').toUpperCase();
+        if (url && sameOrigin(url)) {
+          const rec = { url: new URL(url, location.href).href, method, headers: plainHeaders((init && init.headers) || (isReq ? input.headers : undefined)), body: init && typeof init.body === 'string' ? init.body : undefined, at: Date.now(), status: 0 };
+          if (method !== 'GET') { NET.recent.push(rec); if (NET.recent.length > 60) NET.recent.shift(); }
+          p.then((res) => {
+            rec.status = res.status;
+            if (method === 'GET' && /json/i.test(res.headers.get('content-type') || '')) res.clone().json().then(harvest).catch(() => {});
+          }).catch(() => {});
+        }
+      } catch (e) { /* watching must never break the page */ }
+      return p;
+    };
+  }
+  const localDay = (iso) => { const d = new Date(iso); if (isNaN(d)) return null; return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const groupOf = (row) => (row.name && row.dateISO ? row.name + '\u0000' + row.dateISO : null);
+  const idsOfGroup = (g) => [...NET.files.values()].filter((f) => f.created && f.name + '\u0000' + localDay(f.created) === g).map((f) => f.id);
+  // After a file was deleted by clicking: find the request that did it and keep it as a model.
+  function learnDelete(name, since) {
+    if (NET.del) return true;
+    for (const r of NET.recent.filter((x) => x.at >= since && x.status >= 200 && x.status < 300).reverse()) {
+      const ids = [...new Set([...(r.url.match(UUID) || []), ...((r.body || '').match(UUID) || [])].map((s) => s.toLowerCase()))];
+      const mine = ids.filter((id) => NET.files.has(id) && NET.files.get(id).name === name);
+      if (mine.length !== 1) continue;
+      const id = mine[0];
+      const swap = (s) => (s == null ? s : s.replace(new RegExp(id, 'gi'), '{id}'));
+      NET.del = { method: r.method, url: swap(r.url), headers: r.headers, body: swap(r.body) };
+      return true;
+    }
+    return false;
+  }
+  async function requestDelete(id) {
+    const d = NET.del;
+    const put = (s) => (s == null ? undefined : s.split('{id}').join(id));
+    const res = await (NET.origFetch || fetch).call(window, put(d.url), { method: d.method, credentials: 'include', headers: d.headers, body: put(d.body) });
+    return res.ok;
+  }
+  CC.netInfo = () => ({ filesKnown: NET.files.size, deleteLearnt: !!NET.del, deleteModel: NET.del ? `${NET.del.method} ${NET.del.url.replace(/^https?:\/\/[^/]+/, '')}` : null });
 
   // ---------- locating things ----------
 
@@ -380,40 +451,91 @@
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     };
 
+    // Fast way (works minimised): once claude.ai's own delete request is learnt, send it for the
+    // next files. Only when the file's id is certain: the uploads list and the ids seen agree on
+    // the count of files with this name and date, and either they are identical copies or all of
+    // them are to be deleted (so picking one id or another cannot delete a file meant to stay).
+    const rows0 = fileRows(table(panel())).map(parseRow);
+    const keyRow = new Map();
+    rows0.forEach((r) => { if (!keyRow.has(r.key)) keyRow.set(r.key, r); });
+    const groupRows = new Map();
+    rows0.forEach((r) => { const g = groupOf(r); if (g) { if (!groupRows.has(g)) groupRows.set(g, []); groupRows.get(g).push(r); } });
+    const groupDel = new Map();
+    keys.forEach((k) => { const r = keyRow.get(k); const g = r && groupOf(r); if (g) groupDel.set(g, (groupDel.get(g) || 0) + 1); });
+    const usedIds = new Set();
+    const fastIdFor = (row) => {
+      if (!NET.del) return null;
+      const g = groupOf(row);
+      const rs = g && groupRows.get(g);
+      if (!rs) return null;
+      const ids = idsOfGroup(g);
+      if (ids.length !== rs.length) return null;
+      if (!rs.every((r) => r.key === rs[0].key) && groupDel.get(g) !== rs.length) return null;
+      return ids.find((id) => !usedIds.has(id)) || null;
+    };
+    // Ids of files deleted by clicking since `since` (from the requests claude.ai sent).
+    const markClicked = (since) => {
+      for (const r of NET.recent) {
+        if (r.at < since || r.status < 200 || r.status >= 300) continue;
+        for (const id of [...(r.url.match(UUID) || []), ...((r.body || '').match(UUID) || [])]) if (NET.files.has(id.toLowerCase())) usedIds.add(id.toLowerCase());
+      }
+    };
+
     (async () => {
       CCT.hold();
       document.addEventListener('visibilitychange', onVis);
       let streak = 0;
       let hiddenRetries = 0;
       let pending = null; // { key, before } of a file retried after the window was hidden
+      job.fast = 0;
       for (let k = 0; k < keys.length; k++) {
         const key = keys[k];
         if (!job.running) { job.stopReason = job.stopReason || 'STOPPED_BY_USER'; break; }
+        let p = panel();
+        if (!p) { job.stopReason = 'PANEL_CLOSED'; break; }
+
+        // ---- fast way: no click, no window needed ----
+        if (NET.del && !(pending && pending.key === key)) {
+          const r0 = fileRows(table(p)).map(parseRow).find((r) => r.key === key);
+          const fastId = r0 && r0.name ? fastIdFor(r0) : null;
+          if (fastId) {
+            usedIds.add(fastId);
+            let ok = false;
+            try { ok = await requestDelete(fastId); } catch (e) { ok = false; }
+            if (ok) { job.deleted.push(key); job.fast++; streak = 0; }
+            else { job.failed.push(key); if (++streak >= 3) { job.stopReason = 'THREE_FAILURES_IN_A_ROW'; break; } }
+            await sleep(300);
+            continue;
+          }
+        }
+
+        // ---- the normal way: click, like a person ----
         // Never click while the person is using the page: wait until they stop for 3 s.
         if (CCT.userActive()) { job.pausedForUser = true; await CCT.userIdle(); job.pausedForUser = false; }
         await waitVisible();
         if (!job.running) { job.stopReason = job.stopReason || 'STOPPED_BY_USER'; break; }
-        const p = panel();
+        p = panel();
         if (!p) { job.stopReason = 'PANEL_CLOSED'; break; }
         // A retried file may have been deleted after all while the window was hidden.
         if (pending && pending.key === key) {
           const n = countKey(key);
-          if (n >= 0 && n < pending.before) { job.deleted.push(key); pending = null; streak = 0; hiddenRetries = 0; continue; }
+          if (n >= 0 && n < pending.before) { job.deleted.push(key); markClicked(pending.at); learnDelete(pending.name, pending.at); pending = null; streak = 0; hiddenRetries = 0; continue; }
         }
         pending = null;
         wasHidden = document.hidden;
-        const retryHidden = async (before, c) => {
-          closeDialogs(c);
-          hiddenRetries++;
-          pending = { key, before };
-          k--; // same file again
-          await waitVisible();
-        };
         const rows = fileRows(table(p)).map(parseRow);
         const row = rows.find((r) => r.key === key);
         if (!row) { job.skipped.push({ key, why: 'NOT_LISTED' }); continue; }
         if (!row.name) { job.skipped.push({ key, why: 'UNNAMED_NEVER_DELETED' }); continue; }
         const before = rows.filter((r) => r.key === key).length;
+        const clickedAt = Date.now();
+        const retryHidden = async (c) => {
+          closeDialogs(c);
+          hiddenRetries++;
+          pending = { key, before, at: clickedAt, name: row.name };
+          k--; // same file again
+          await waitVisible();
+        };
         const tr = fileRows(table(p))[row.i];
         const btn = deleteButton(tr, row.name, verb);
         if (!btn) {
@@ -424,7 +546,7 @@
         // The confirmation can take several seconds when claude.ai is slow: wait up to 10 s.
         for (let i = 0; i < 50 && !(c && c.button); i++) { await sleep(200); c = confirmDialogFor(row.name, verb, p); }
         if (!c || !c.button) {
-          if ((wasHidden || document.hidden) && hiddenRetries < 5) { await retryHidden(before, c); continue; }
+          if ((wasHidden || document.hidden) && hiddenRetries < 5) { await retryHidden(c); continue; }
           // Close whatever opened, count it as a failure, and stop only after 3 in a row.
           closeDialogs(c);
           job.failed.push(key);
@@ -435,8 +557,13 @@
         c.button.click();
         let gone = false;
         for (let i = 0; i < 30; i++) { await sleep(250); const n = countKey(key); if (n >= 0 && n < before) { gone = true; break; } }
-        if (gone) { job.deleted.push(key); streak = 0; hiddenRetries = 0; }
-        else if ((wasHidden || document.hidden) && hiddenRetries < 5) { await retryHidden(before, null); continue; }
+        if (gone) {
+          job.deleted.push(key); streak = 0; hiddenRetries = 0;
+          await sleep(300); // let the request's answer arrive before reading it
+          markClicked(clickedAt);
+          learnDelete(row.name, clickedAt);
+        }
+        else if ((wasHidden || document.hidden) && hiddenRetries < 5) { await retryHidden(null); continue; }
         else { job.failed.push(key); streak++; if (streak >= 3) { job.stopReason = 'THREE_FAILURES_IN_A_ROW'; break; } }
         await sleep(pauseMs);
       }
@@ -444,6 +571,10 @@
       job.finishedAt = new Date().toISOString();
       if (!job.stopReason) job.stopReason = 'DONE';
       document.removeEventListener('visibilitychange', onVis);
+      for (const id of usedIds) NET.files.delete(id);
+      // Files deleted the fast way still show in the open list: close it, so the next
+      // analysis opens it again and reads it fresh.
+      if (job.fast) { try { closeDialogs(null); location.hash = ''; } catch (e) { /* ignore */ } }
       CCT.free();
     })().catch((e) => { job.running = false; job.stopReason = job.stopReason || 'ERROR: ' + e.message; document.removeEventListener('visibilitychange', onVis); CCT.free(); });
 
@@ -468,6 +599,8 @@
       stopReason: j.running ? null : j.stopReason,
       pausedForUser: !!j.pausedForUser,
       pausedHidden: !!j.pausedHidden,
+      fastCount: j.fast || 0,
+      fastReady: !!NET.del,
       hiddenTab: document.hidden,
       newDeleted: j.deleted.slice(since),
       failed: j.failed,

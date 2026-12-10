@@ -13,7 +13,7 @@
  */
 (() => {
   // Bump when the panel changes: a panel left on the page by an older version is replaced, not reused.
-  const BUILD = '2026-12-10.4';
+  const BUILD = '2026-12-10.5';
   const old = document.getElementById('uploads-cleaner-panel');
   if (window.__ccPanel && old) {
     if (window.__ccPanel.build === BUILD) { window.__ccPanel.show(); return { loaded: true }; }
@@ -55,6 +55,7 @@
       readDone: (n, inc) => `Lecture terminée : ${n} endroits lus${inc ? `, dont ${inc} incomplets` : ''}.`,
       paused: 'En pause pendant que vous utilisez l\'onglet…',
       hidden: 'Onglet caché : remettez-le au premier plan, sinon la page peut cesser de charger.',
+      fastOn: 'Mode rapide : la suite continue même fenêtre réduite.', fastWait: 'Le premier fichier se supprime normalement : gardez la fenêtre visible quelques secondes, ensuite vous pourrez la réduire.',
       step2: '2. Demander à vos chats ce qui leur sert encore (facultatif)',
       step2help: (n) => `${n} endroit(s) contiennent des fichiers sans réponse enregistrée. Chaque question ajoute un message et consomme un peu de votre quota (environ 1 min par endroit). Sans réponse, leurs fichiers restent « en doute » et sont gardés.`,
       ask: (n) => `Interroger ces ${n} endroits`, askNone: 'Rien à demander.',
@@ -110,6 +111,7 @@
       readDone: (n, inc) => `Reading finished: ${n} places read${inc ? `, ${inc} incomplete` : ''}.`,
       paused: 'Paused while you use the tab…',
       hidden: 'Hidden tab: bring it back to the front, or the page may stop loading.',
+      fastOn: 'Fast mode: the rest goes on even with the window minimised.', fastWait: 'The first file is deleted the normal way: keep the window visible for a few seconds, then you can minimise it.',
       step2: '2. Ask your chats what they still need (optional)',
       step2help: (n) => `${n} place(s) hold files and have no saved answer. Each question adds one message and uses some of your quota (about 1 min per place). Without an answer, their files stay "in doubt" and are kept.`,
       ask: (n) => `Ask these ${n} places`, askNone: 'Nothing to ask.',
@@ -165,6 +167,7 @@
       readDone: (n, inc) => `Lectura terminada: ${n} lugares leídos${inc ? `, ${inc} incompletos` : ''}.`,
       paused: 'En pausa mientras usas la pestaña…',
       hidden: 'Pestaña oculta: vuelve a ponerla delante, o la página puede dejar de cargar.',
+      fastOn: 'Modo rápido: el resto continúa aunque minimices la ventana.', fastWait: 'El primer archivo se elimina de la forma normal: deja la ventana visible unos segundos y luego podrás minimizarla.',
       step2: '2. Preguntar a tus chats qué les sigue sirviendo (opcional)',
       step2help: (n) => `${n} lugar(es) tienen archivos y ninguna respuesta guardada. Cada pregunta añade un mensaje y consume algo de tu cuota (alrededor de 1 min por lugar). Sin respuesta, sus archivos quedan «en duda» y se conservan.`,
       ask: (n) => `Preguntar a estos ${n} lugares`, askNone: 'No hay nada que preguntar.',
@@ -220,6 +223,7 @@
       readDone: (n, inc) => `读取完成：共 ${n} 处${inc ? `，其中 ${inc} 处不完整` : ''}。`,
       paused: '你正在使用此标签页，已暂停…',
       hidden: '标签页处于隐藏状态：请切回前台，否则页面可能停止加载。',
+      fastOn: '快速模式：其余文件即使窗口最小化也会继续删除。', fastWait: '第一个文件按常规方式删除：请让窗口保持可见几秒钟，之后就可以将其最小化。',
       step2: '2. 询问你的对话哪些文件仍然有用（可选）',
       step2help: (n) => `有 ${n} 处包含文件但没有已保存的回答。每次提问会新增一条消息并消耗少量额度（每处约 1 分钟）。没有回答时，其文件会被标为“存疑”并保留。`,
       ask: (n) => `询问这 ${n} 处`, askNone: '没有需要询问的。',
@@ -275,6 +279,7 @@
       readDone: (n, inc) => `اكتملت القراءة: ${n} موضع${inc ? `، منها ${inc} غير مكتملة` : ''}.`,
       paused: 'متوقف مؤقتًا أثناء استخدامك للتبويب…',
       hidden: 'التبويب مخفي: أعده إلى الواجهة، وإلا فقد تتوقف الصفحة عن التحميل.',
+      fastOn: 'الوضع السريع: يستمر الباقي حتى مع تصغير النافذة.', fastWait: 'يُحذف الملف الأول بالطريقة العادية: أبقِ النافذة ظاهرة بضع ثوانٍ، ثم يمكنك تصغيرها.',
       step2: '2. سؤال محادثاتك عمّا لا تزال تحتاجه (اختياري)',
       step2help: (n) => `${n} موضع تحتوي على ملفات دون إجابة محفوظة. كل سؤال يضيف رسالة ويستهلك جزءًا من حصتك (نحو دقيقة لكل موضع). دون إجابة، تبقى ملفاتها «موضع شك» ويُحتفظ بها.`,
       ask: (n) => `سؤال هذه المواضع (${n})`, askNone: 'لا شيء للسؤال عنه.',
@@ -711,7 +716,7 @@
     const job = window.__cc && window.__cc.status();
     if (job && job.running) {
       s4.actions.append(h('button', { onclick: () => { window.__cc.stop(); renderClean(); } }, T.stop));
-      say('clean', T.deleting(job.deletedCount, job.total), job.pausedForUser ? h('p', { class: 'muted' }, T.paused) : null, job.hiddenTab ? h('p', { class: 'warn' }, T.hidden) : null);
+      say('clean', T.deleting(job.deletedCount, job.total), job.fastReady ? h('p', { class: 'ok' }, T.fastOn) : h('p', { class: 'muted' }, T.fastWait), job.pausedForUser ? h('p', { class: 'muted' }, T.paused) : null, job.hiddenTab && !job.fastReady ? h('p', { class: 'warn' }, T.hidden) : null);
       clearTimeout(cleanTimer);
       cleanTimer = setTimeout(pollClean, 2000);
       return;
