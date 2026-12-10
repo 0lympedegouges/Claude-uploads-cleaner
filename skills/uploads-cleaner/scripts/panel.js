@@ -734,6 +734,12 @@
       h('button', { onclick: renderClean }, T.cancel));
   }
   async function startClean(keys) {
+    // The fast way needs to have seen claude.ai load the list. If the list was already open
+    // before the tool arrived, close it so it opens (and loads) again under the tool's eyes.
+    if (listPanel() && window.__cc.netInfo && !window.__cc.netInfo().filesKnown) {
+      location.hash = '';
+      for (let i = 0; i < 10 && listPanel(); i++) await sleep(300);
+    }
     if (!(await openList())) return;
     // The list only shows its first page when it opens: load all of it, or the files further
     // down would be "not listed" and skipped.
