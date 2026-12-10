@@ -12,7 +12,15 @@
  * No network call of its own, no internal API: it uses the page like a person.
  */
 (() => {
-  if (window.__ccPanel && document.getElementById('uploads-cleaner-panel')) { window.__ccPanel.show(); return { loaded: true }; }
+  // Bump when the panel changes: a panel left on the page by an older version is replaced, not reused.
+  const BUILD = '2026-12-10.2';
+  const old = document.getElementById('uploads-cleaner-panel');
+  if (window.__ccPanel && old) {
+    if (window.__ccPanel.build === BUILD) { window.__ccPanel.show(); return { loaded: true }; }
+    // Hide it rather than remove it: the old panel's own watcher would put a removed panel back.
+    old.id = 'uploads-cleaner-panel-old';
+    old.style.cssText = 'display:none !important';
+  }
   const PANEL_ID = 'uploads-cleaner-panel';
   const sleep = (window.__ccTime && window.__ccTime.sleep) || ((ms) => new Promise((r) => setTimeout(r, ms)));
   const store = {
@@ -737,6 +745,7 @@
   // ---------- public ----------
 
   window.__ccPanel = {
+    build: BUILD,
     show() { if (!root.isConnected) document.body.append(root); root.classList.remove('min'); renderRead(); renderClean(); autoResume(); },
     // A new analysis starts a new cleaning journal.
   };
