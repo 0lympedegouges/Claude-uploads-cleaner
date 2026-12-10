@@ -325,6 +325,23 @@
     return e;
   }
 
+  // The logo (same drawing as docs/logo.svg), built node by node for the same reason.
+  function logo(size) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const s = (tag, attrs, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids); return e; };
+    const id = 'ucbg' + Math.random().toString(36).slice(2, 8);
+    return s('svg', { viewBox: '0 0 128 128', width: size, height: size, 'aria-hidden': 'true', style: 'flex:none;display:block' },
+      s('defs', {}, s('linearGradient', { id, x1: '0', y1: '0', x2: '1', y2: '1' }, s('stop', { offset: '0', 'stop-color': '#EC8A5E' }), s('stop', { offset: '1', 'stop-color': '#C2522B' }))),
+      s('rect', { width: '128', height: '128', rx: '30', fill: `url(#${id})` }),
+      s('path', { d: 'M38 22h38l20 20v54a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8V30a8 8 0 0 1 8-8z', fill: '#fff' }),
+      s('path', { d: 'M76 22v14a6 6 0 0 0 6 6h14z', fill: '#F7CDB8' }),
+      s('rect', { x: '42', y: '54', width: '34', height: '7', rx: '3.5', fill: '#F3BFA5' }),
+      s('rect', { x: '42', y: '68', width: '24', height: '7', rx: '3.5', fill: '#F3BFA5' }),
+      s('circle', { cx: '92', cy: '92', r: '25', fill: '#fff' }),
+      s('circle', { cx: '92', cy: '92', r: '20', fill: '#1FA56B' }),
+      s('path', { d: 'M82 92.5l7 7 13.5-14', fill: 'none', stroke: '#fff', 'stroke-width': '6.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  }
+
   const config = () => Object.assign({ minAgeDays: 30, protectedProjects: [], protectedKeywords: [], orphanPolicy: 'delete' }, store.get('uploads-cleaner-config', {}));
   const answers = () => store.get('uploads-cleaner-answers', {});
   const crawl = () => store.get('uploads-cleaner-crawl', null);
@@ -333,32 +350,49 @@
   // ---------- panel shell ----------
 
   const root = h('div', { id: PANEL_ID, role: 'region', 'aria-label': T.title, dir: lang === 'ar' ? 'rtl' : 'ltr', lang });
-  root.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;width:380px;max-height:80vh;overflow:auto;' +
-    'background:#fffdf8;color:#1f1e1d;border:1px solid #d6d1c4;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);' +
-    'font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;pointer-events:auto;padding:0;';
+  root.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483647;width:392px;max-height:82vh;overflow:auto;' +
+    'background:#fff;color:#1c1b1a;border:1px solid rgba(20,20,19,.08);border-radius:18px;' +
+    'box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 40px -8px rgba(40,20,10,.28);' +
+    'font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Arabic","Noto Sans SC",sans-serif;pointer-events:auto;padding:0;';
   // claude.ai's own windows close when you click outside them: keep our clicks to ourselves.
   for (const type of ['pointerdown', 'mousedown', 'touchstart', 'focusin', 'keydown', 'wheel', 'touchmove']) root.addEventListener(type, (e) => e.stopPropagation());
 
   const css = h('style', {}, `
 #${PANEL_ID} *{box-sizing:border-box;font:inherit;color:inherit}
-#${PANEL_ID} header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #e8e3d6;position:sticky;top:0;background:#fffdf8}
-#${PANEL_ID} header b{flex:1;font-weight:600}
-#${PANEL_ID} section{padding:10px 12px;border-bottom:1px solid #efeadf}
-#${PANEL_ID} h3{margin:0 0 4px;font-weight:600;font-size:14px}
+#${PANEL_ID}::before{content:"";display:block;height:4px;background:linear-gradient(90deg,#d97757,#e8a33d 55%,#1fa56b);border-radius:18px 18px 0 0;position:sticky;top:0;z-index:2}
+#${PANEL_ID} header{display:flex;align-items:center;gap:10px;padding:12px 14px 10px;position:sticky;top:4px;z-index:1;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid #f0ece6}
+#${PANEL_ID} header b{flex:1;font-weight:650;font-size:15px;letter-spacing:-.01em}
+#${PANEL_ID} section{margin:8px 10px;padding:12px 14px;border:1px solid #f0ece6;border-radius:14px;background:#fcfbf9}
+#${PANEL_ID} section.intro{background:none;border:none;padding:4px 6px;margin:6px 10px 0}
+#${PANEL_ID} section.foot{background:none;border:none;padding:2px 6px 10px}
+#${PANEL_ID} section.ok{border-color:#bfe6d2;background:#f1faf5}
+#${PANEL_ID} h3{margin:0 0 4px;font-weight:650;font-size:14px;display:flex;align-items:center;gap:6px}
+#${PANEL_ID} section.ok h3::after{content:"✓";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#1fa56b;color:#fff;font-size:11px;font-weight:700}
 #${PANEL_ID} p{margin:4px 0}
-#${PANEL_ID} .muted{color:#6b6760;font-size:12.5px}
+#${PANEL_ID} a{color:#c2522b;text-decoration:none;font-weight:500}
+#${PANEL_ID} a:hover{text-decoration:underline}
+#${PANEL_ID} .muted{color:#6f6b64;font-size:12.5px}
 #${PANEL_ID} .status{margin-top:6px;font-size:13px}
-#${PANEL_ID} .warn{color:#9a3412}
-#${PANEL_ID} button{cursor:pointer;border:1px solid #cfc8b8;background:#fff;border-radius:8px;padding:5px 10px;margin:4px 6px 0 0}
-#${PANEL_ID} button.main{background:#c96442;border-color:#c96442;color:#fff}
-#${PANEL_ID} button.danger{background:#b42318;border-color:#b42318;color:#fff}
+#${PANEL_ID} .warn{color:#9a3412;background:#fff4ec;border-radius:8px;padding:6px 9px}
+#${PANEL_ID} p.ok{color:#137a4e;font-weight:500}
+#${PANEL_ID} button{cursor:pointer;border:1px solid #e4dfd7;background:#fff;border-radius:10px;padding:6px 12px;margin:6px 6px 0 0;font-weight:500;transition:background .15s,border-color .15s,transform .05s,box-shadow .15s}
+#${PANEL_ID} button:hover{background:#f7f4ef;border-color:#d6cfc4}
+#${PANEL_ID} button:active{transform:translateY(1px)}
+#${PANEL_ID} button:focus-visible{outline:2px solid #d97757;outline-offset:2px}
+#${PANEL_ID} button.main{background:linear-gradient(180deg,#dd7f5c,#c96442);border-color:#c25a38;color:#fff;box-shadow:0 1px 2px rgba(194,82,43,.35)}
+#${PANEL_ID} button.main:hover{background:linear-gradient(180deg,#d6744f,#bb5634)}
+#${PANEL_ID} button.danger{background:#c0362c;border-color:#a92d24;color:#fff}
+#${PANEL_ID} button.danger:hover{background:#a92d24}
 #${PANEL_ID} button:disabled{opacity:.5;cursor:default}
-#${PANEL_ID} label{display:block;margin-top:6px;font-size:12.5px}
-#${PANEL_ID} input,#${PANEL_ID} textarea,#${PANEL_ID} select{width:100%;border:1px solid #cfc8b8;border-radius:6px;padding:4px 6px;background:#fff;margin-top:2px}
+#${PANEL_ID} label{display:block;margin-top:8px;font-size:12.5px;color:#4a4742}
+#${PANEL_ID} input,#${PANEL_ID} textarea,#${PANEL_ID} select{width:100%;border:1px solid #e4dfd7;border-radius:8px;padding:6px 8px;background:#fff;margin-top:3px;outline:none}
+#${PANEL_ID} input:focus,#${PANEL_ID} textarea:focus,#${PANEL_ID} select:focus{border-color:#d97757;box-shadow:0 0 0 3px rgba(217,119,87,.18)}
 #${PANEL_ID} textarea{min-height:48px}
-#${PANEL_ID} details summary{cursor:pointer;font-weight:600}
-#${PANEL_ID} .x{border:none;background:none;padding:0 4px;margin:0;font-size:16px}
+#${PANEL_ID} details summary{cursor:pointer;font-weight:650}
+#${PANEL_ID} .x{border:none;background:none;box-shadow:none;width:28px;height:28px;padding:0;margin:0;border-radius:8px;font-size:17px;color:#6f6b64}
+#${PANEL_ID} .x:hover{background:#f3efe9}
 #${PANEL_ID}.min section{display:none}
+#${PANEL_ID}.min header{border-bottom:none}
 `);
 
   const status = {};
@@ -410,14 +444,14 @@
   const s3 = sec('analyse', T.step3, T.step3help);
   const s4 = sec('clean', T.step4, null);
 
-  const header = h('header', {}, h('b', {}, '🧹 ' + T.title),
+  const header = h('header', {}, logo(26), h('b', {}, T.title),
     h('button', { class: 'x', title: T.minimize, 'aria-label': T.minimize, onclick: () => root.classList.toggle('min') }, '–'),
     h('button', { class: 'x', title: T.close, 'aria-label': T.close, onclick: () => root.remove() }, '×'));
 
   root.append(css, header,
-    h('section', {}, h('p', { class: 'muted' }, T.intro), pageLangOk ? null : h('p', { class: 'warn' }, T.pageLang)),
+    h('section', { class: 'intro' }, h('p', { class: 'muted' }, T.intro), pageLangOk ? null : h('p', { class: 'warn' }, T.pageLang)),
     settings, s1.s, s2.s, s3.s, s4.s,
-    h('section', {}, h('p', { class: 'muted' }, T.notAffiliated, ' ', h('a', { href: 'https://github.com/0lympedegouges/Claude-uploads-cleaner', target: '_blank', rel: 'noopener' }, 'GitHub'))));
+    h('section', { class: 'foot' }, h('p', { class: 'muted' }, T.notAffiliated, ' ', h('a', { href: 'https://github.com/0lympedegouges/Claude-uploads-cleaner', target: '_blank', rel: 'noopener' }, 'GitHub'))));
 
   // ---------- step 1: read ----------
 
@@ -426,6 +460,7 @@
     const st = window.__reader && window.__reader.status();
     const cr = crawl();
     s1.actions.replaceChildren();
+    s1.s.classList.remove('ok');
     if (st && st.running) {
       s1.actions.append(h('button', { onclick: () => { window.__reader.stop(); renderRead(); } }, T.stop));
       say('read', T.reading(st.done, st.total), st.pausedForUser ? h('p', { class: 'muted' }, T.paused) : null, st.hiddenTab ? h('p', { class: 'warn' }, T.hidden) : null);
@@ -438,6 +473,7 @@
     if (cr && cr.done) {
       s1.actions.append(h('button', { onclick: () => startRead(false) }, T.reread));
       say('read', T.readDone(places.length, inc));
+      s1.s.classList.toggle('ok', inc === 0);
     } else if (places.length) {
       s1.actions.append(h('button', { class: 'main', onclick: () => startRead(true) }, T.resume), h('button', { onclick: () => startRead(false) }, T.reread));
       say('read', T.reading(places.length, 0));
@@ -579,6 +615,7 @@
     const msg = h('span', { class: 'muted' });
     const choices = h('details', {}, h('summary', {}, T.choices), box, h('button', { onclick: () => { msg.textContent = ' ' + T.applied(applyChoices(box.value)); showAnalysisCounts(); renderClean(); } }, T.apply), msg);
     const notes = (d && d.notes) || [];
+    s3.s.classList.add('ok');
     say('analyse',
       h('p', {}, h('b', {}, T.result(c.d, c.q, c.k))),
       notes.length ? h('p', { class: 'muted' }, T.notesTitle + ' ' + notes.slice(0, 5).join(' · ')) : null,
@@ -639,6 +676,7 @@
   let cleanTimer = null;
   function renderClean() {
     s4.actions.replaceChildren();
+    s4.s.classList.remove('ok');
     const job = window.__cc && window.__cc.status();
     if (job && job.running) {
       s4.actions.append(h('button', { onclick: () => { window.__cc.stop(); renderClean(); } }, T.stop));
@@ -649,7 +687,7 @@
     }
     if (!window.__decide || !window.__decide.plan().length) { say('clean'); return; }
     const keys = remainingKeys();
-    if (!keys.length) { say('clean', T.nothing); return; }
+    if (!keys.length) { s4.s.classList.add('ok'); say('clean', h('p', { class: 'ok' }, T.nothing)); return; }
     s4.actions.append(h('button', { class: 'main', onclick: () => askConfirm(keys) }, T.clean(keys.length)));
     say('clean');
   }
@@ -679,7 +717,9 @@
     if (st.running) { renderClean(); return; }
     s4.actions.replaceChildren(h('button', { onclick: () => openReport('result') }, T.report));
     const why = T.stopReason[st.stopReason] != null ? T.stopReason[st.stopReason] : st.stopReason;
-    say('clean', T.cleanDone(st.deletedCount, st.failedCount), why ? h('p', { class: st.stopReason === 'STOPPED_BY_USER' ? 'muted' : 'warn' }, why) : null);
+    const clean = st.stopReason === 'DONE' && !st.failedCount;
+    s4.s.classList.toggle('ok', clean);
+    say('clean', clean ? h('p', { class: 'ok' }, T.cleanDone(st.deletedCount, st.failedCount)) : T.cleanDone(st.deletedCount, st.failedCount), why ? h('p', { class: st.stopReason === 'STOPPED_BY_USER' ? 'muted' : 'warn' }, why) : null);
   }
 
   s3.actions.append(h('button', { onclick: openList }, T.openList), h('button', { class: 'main', onclick: analyse }, T.analyse));

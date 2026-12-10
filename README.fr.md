@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🧹 Claude Uploads Cleaner
+<img src="docs/logo.svg" width="96" height="96" alt="Claude Uploads Cleaner logo">
+
+# Claude Uploads Cleaner
 
 **Savez-vous combien de fichiers vous avez envoyés à Claude ?**
 Claude Uploads Cleaner trouve ceux qui servent encore et supprime seulement ceux dont plus personne n'a besoin.
@@ -69,7 +71,7 @@ L'extension n'est pas sur le Chrome Web Store : elle se télécharge ici, sur Gi
 4. **Activez le « Mode développeur »** avec l'interrupteur en haut à droite (dans Edge, en bas à gauche).
 5. Cliquez sur **« Charger l'extension non empaquetée »** et choisissez le dossier `uploads-cleaner-extension`.
 6. **Épinglez l'icône** : cliquez sur la pièce de puzzle 🧩 à droite de la barre d'adresse, puis sur l'épingle à côté de *Claude Uploads Cleaner*.
-7. Allez sur **claude.ai**, connectez-vous, puis cliquez sur l'icône 🧹. Le panneau s'ouvre en bas à droite.
+7. Allez sur **claude.ai**, connectez-vous, puis cliquez sur l'icône <img src="docs/logo.svg" width="16" height="16" alt="" align="absmiddle">. Le panneau s'ouvre en bas à droite.
 
 **Bon à savoir.** L'extension n'a accès qu'à l'onglet claude.ai, et seulement au moment où vous cliquez sur son icône. Elle ne lit aucun autre site et ne tourne pas en arrière-plan. Chrome peut afficher au démarrage un rappel sur les extensions en mode développeur : c'est normal pour une extension installée hors du Chrome Web Store, cliquez simplement sur la croix. **Pour mettre à jour**, téléchargez le nouveau zip, remplacez le contenu du dossier, puis cliquez sur ↻ sous l'extension dans `chrome://extensions`. **Pour la retirer**, cliquez sur *Supprimer* sous l'extension.
 

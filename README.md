@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🧹 Claude Uploads Cleaner
+<img src="docs/logo.svg" width="96" height="96" alt="Claude Uploads Cleaner logo">
+
+# Claude Uploads Cleaner
 
 **Do you know how many files you've uploaded to Claude?**
 Claude Uploads Cleaner finds out which ones are still useful, and deletes only the ones nobody needs anymore.
@@ -69,7 +71,7 @@ The extension is not on the Chrome Web Store: you download it here, from GitHub.
 4. **Turn on "Developer mode"** with the switch at the top right (bottom left in Edge).
 5. Click **"Load unpacked"** and pick the `uploads-cleaner-extension` folder.
 6. **Pin the icon**: click the puzzle piece 🧩 next to the address bar, then the pin next to *Claude Uploads Cleaner*.
-7. Go to **claude.ai**, sign in, and click the 🧹 icon. The panel opens at the bottom right.
+7. Go to **claude.ai**, sign in, and click the <img src="docs/logo.svg" width="16" height="16" alt="" align="absmiddle"> icon. The panel opens at the bottom right.
 
 **Good to know.** The extension can only reach the claude.ai tab, and only when you click its icon. It reads no other site and does not run in the background. Chrome may show a reminder about developer-mode extensions when it starts: that is normal for an extension installed outside the Chrome Web Store, just close it. **To update**, download the new zip, replace the folder's contents, then click ↻ under the extension in `chrome://extensions`. **To remove it**, click *Remove* under the extension.
 

@@ -48,7 +48,7 @@ const L = {
       `Download <a href="${ZIP}">${ZIP}</a> and unzip it. Keep the <code>uploads-cleaner-extension</code> folder somewhere it will stay.`,
       'Open <code>chrome://extensions</code> (or <code>edge://extensions</code>, <code>brave://extensions</code>) and turn on <b>Developer mode</b>.',
       'Click <b>Load unpacked</b> and pick the <code>uploads-cleaner-extension</code> folder.',
-      'Pin the icon (puzzle piece 🧩, then the pin), go to claude.ai and click 🧹.',
+      'Pin the icon (puzzle piece 🧩, then the pin), go to claude.ai and click <img class="ico" src="logo.svg" alt="">.',
     ],
     extNote: 'It can only reach the claude.ai tab, and only when you click its icon.',
     bmTitle: 'Option 2: the bookmarklet (any browser, Firefox included)',
@@ -68,7 +68,7 @@ const L = {
       `Téléchargez <a href="${ZIP}">${ZIP}</a> et décompressez-le. Rangez le dossier <code>uploads-cleaner-extension</code> dans un endroit où il restera.`,
       'Ouvrez <code>chrome://extensions</code> (ou <code>edge://extensions</code>, <code>brave://extensions</code>) et activez le <b>mode développeur</b>.',
       'Cliquez <b>Charger l\'extension non empaquetée</b> et choisissez le dossier <code>uploads-cleaner-extension</code>.',
-      'Épinglez l\'icône (pièce de puzzle 🧩, puis l\'épingle), allez sur claude.ai et cliquez sur 🧹.',
+      'Épinglez l\'icône (pièce de puzzle 🧩, puis l\'épingle), allez sur claude.ai et cliquez sur <img class="ico" src="logo.svg" alt="">.',
     ],
     extNote: 'Elle n\'a accès qu\'à l\'onglet claude.ai, et seulement quand vous cliquez sur son icône.',
     bmTitle: 'Option 2 : le marque-page (tous les navigateurs, Firefox compris)',
@@ -88,7 +88,7 @@ const L = {
       `Descarga <a href="${ZIP}">${ZIP}</a> y descomprímelo. Guarda la carpeta <code>uploads-cleaner-extension</code> en un sitio donde vaya a quedarse.`,
       'Abre <code>chrome://extensions</code> (o <code>edge://extensions</code>, <code>brave://extensions</code>) y activa el <b>Modo de desarrollador</b>.',
       'Haz clic en <b>Cargar descomprimida</b> y elige la carpeta <code>uploads-cleaner-extension</code>.',
-      'Fija el icono (pieza de puzle 🧩 y luego la chincheta), ve a claude.ai y haz clic en 🧹.',
+      'Fija el icono (pieza de puzle 🧩 y luego la chincheta), ve a claude.ai y haz clic en <img class="ico" src="logo.svg" alt="">.',
     ],
     extNote: 'Solo tiene acceso a la pestaña de claude.ai, y solo cuando haces clic en su icono.',
     bmTitle: 'Opción 2: el marcador (cualquier navegador, Firefox incluido)',
@@ -108,7 +108,7 @@ const L = {
       `下载 <a href="${ZIP}">${ZIP}</a> 并解压。把 <code>uploads-cleaner-extension</code> 文件夹放在不会被删除的位置。`,
       '打开 <code>chrome://extensions</code>（或 <code>edge://extensions</code>、<code>brave://extensions</code>），并打开<b>开发者模式</b>。',
       '点击<b>加载已解压的扩展程序</b>，选择 <code>uploads-cleaner-extension</code> 文件夹。',
-      '固定图标（点击拼图 🧩，再点击图钉），打开 claude.ai，然后点击 🧹。',
+      '固定图标（点击拼图 🧩，再点击图钉），打开 claude.ai，然后点击 <img class="ico" src="logo.svg" alt="">。',
     ],
     extNote: '它只能访问 claude.ai 标签页，而且只在你点击图标时访问。',
     bmTitle: '方式二：书签工具（任意浏览器，包括 Firefox）',
@@ -128,7 +128,7 @@ const L = {
       `نزّل <a href="${ZIP}">${ZIP}</a> وفكّ ضغطه. ضع المجلد <code>uploads-cleaner-extension</code> في مكان سيبقى فيه.`,
       'افتح <code>chrome://extensions</code> (أو <code>edge://extensions</code>، <code>brave://extensions</code>) وفعّل <b>وضع المطوّر</b>.',
       'انقر على <b>تحميل إضافة غير مضغوطة</b> واختر المجلد <code>uploads-cleaner-extension</code>.',
-      'ثبّت الأيقونة (قطعة الأحجية 🧩 ثم الدبوس)، واذهب إلى claude.ai وانقر على 🧹.',
+      'ثبّت الأيقونة (قطعة الأحجية 🧩 ثم الدبوس)، واذهب إلى claude.ai وانقر على <img class="ico" src="logo.svg" alt="">.',
     ],
     extNote: 'لا تصل إلا إلى تبويب claude.ai، وفقط عند النقر على أيقونتها.',
     bmTitle: 'الخيار 2: الإشارة المرجعية (أي متصفح، بما فيه Firefox)',
@@ -141,17 +141,21 @@ const L = {
 };
 const order = ['en', 'fr', 'es', 'zh', 'ar'];
 const section = (k) => { const t = L[k]; return `
-<section id="${k}" lang="${k}" dir="${k === 'ar' ? 'rtl' : 'ltr'}">
+<section class="lang" id="${k}" lang="${k}" dir="${k === 'ar' ? 'rtl' : 'ltr'}">
 <h2>${t.label}</h2>
-<p>${t.intro}</p>
-<h3>${t.extTitle}</h3>
-<ol>${t.ext.map((x) => `<li>${x}</li>`).join('')}</ol>
+<p class="lead">${t.intro}</p>
+<div class="card">
+<h3><span class="tag">1</span>${t.extTitle}</h3>
+<ol class="steps">${t.ext.map((x) => `<li>${x}</li>`).join('')}</ol>
 <p class="muted">${t.extNote}</p>
-<h3>${t.bmTitle}</h3>
+</div>
+<div class="card">
+<h3><span class="tag">2</span>${t.bmTitle}</h3>
 <p>${t.bm}</p>
+</div>
 <p>${t.use}</p>
-<p class="muted">${t.privacy}</p>
-<p class="muted"><b>${t.notAff}</b></p>
+<p class="safe">${t.privacy}</p>
+<p class="muted small">${t.notAff}</p>
 </section>`; };
 
 const page = `<!DOCTYPE html>
@@ -160,37 +164,112 @@ const page = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${NAME}: install / installer / instalar / 安装 / تثبيت</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <style>
-  body { font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", "Noto Sans SC", sans-serif; max-width: 780px; margin: 40px auto; padding: 0 20px; color: #1f1e1d; background: #faf9f5; }
-  h1 { font-size: 30px; margin-bottom: 4px; }
-  h2 { font-size: 22px; margin-top: 44px; border-top: 1px solid #e3ded2; padding-top: 24px; }
-  h3 { font-size: 17px; margin-top: 22px; }
-  .bm { display: inline-block; padding: 12px 22px; border-radius: 10px; background: #c96442; color: #fff; text-decoration: none; font-weight: 600; font-size: 18px; cursor: grab; }
-  .dl { display: inline-block; padding: 12px 22px; border-radius: 10px; border: 2px solid #c96442; color: #c96442; text-decoration: none; font-weight: 600; font-size: 18px; margin: 6px; }
-  .box { background: #fff; border: 1px solid #e3ded2; border-radius: 12px; padding: 18px 22px; margin: 18px 0; text-align: center; }
-  .warn { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px 14px; font-size: 14px; }
-  .muted { color: #6b6760; font-size: 14px; }
-  nav a { margin: 0 6px; }
-  textarea { width: 100%; height: 70px; font: 12px monospace; direction: ltr; }
+  :root {
+    --bg: #faf8f5; --card: #ffffff; --ink: #1c1b1a; --muted: #6f6b64; --line: #ece7df;
+    --accent: #d97757; --accent-2: #c2522b; --green: #1fa56b; --green-ink: #137a4e; --green-bg: #eef9f3;
+    --warn-bg: #fff4ec; --warn-line: #fbd5bf;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161514; --card: #201f1d; --ink: #f2efe9; --muted: #a39e95; --line: #34322e;
+      --green-ink: #5fd3a0; --green-bg: #15281f; --warn-bg: #2d1e16; --warn-line: #5a3524; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", "Noto Sans SC", sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  body::before { content: ""; display: block; height: 4px; background: linear-gradient(90deg, #d97757, #e8a33d 55%, #1fa56b); }
+  a { color: var(--accent-2); }
+  code { font: .88em ui-monospace, SFMono-Regular, Consolas, monospace; background: color-mix(in srgb, var(--accent) 10%, transparent); padding: .1em .4em; border-radius: 6px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 22px; }
+  nav { position: sticky; top: 0; z-index: 5; backdrop-filter: blur(10px); background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 6px; height: 56px; overflow-x: auto; }
+  nav .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; margin-inline-end: auto; white-space: nowrap; color: var(--ink); text-decoration: none; }
+  nav .brand img { width: 26px; height: 26px; }
+  nav .langs a { padding: 5px 11px; border-radius: 99px; text-decoration: none; color: var(--muted); font-size: 14px; white-space: nowrap; }
+  nav .langs a:hover { background: var(--card); color: var(--ink); }
+  .hero { text-align: center; padding: 64px 0 34px; }
+  .hero img.logo { width: 104px; height: 104px; filter: drop-shadow(0 14px 28px rgba(194,82,43,.28)); }
+  .hero h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.1; letter-spacing: -.03em; margin: 22px 0 12px; }
+  .hero h1 span { background: linear-gradient(90deg, #d97757, #c2522b 50%, #1fa56b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p.tag-line { font-size: 19px; color: var(--muted); max-width: 620px; margin: 0 auto; }
+  .chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .chip { font-size: 13px; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--muted); text-decoration: none; }
+  .chip.ok { color: var(--green-ink); background: var(--green-bg); border-color: transparent; }
+  .cta { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 26px 0 10px; }
+  .cta > div { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .cta h4 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 14px; text-decoration: none; font-weight: 600; font-size: 16px; transition: transform .12s, box-shadow .12s, background .12s; }
+  .btn:hover { transform: translateY(-1px); }
+  .dl { color: #fff; background: linear-gradient(180deg, #e0835f, #c96442); box-shadow: 0 8px 20px -8px rgba(194,82,43,.7); }
+  .bm { color: var(--accent-2); background: color-mix(in srgb, var(--accent) 14%, var(--card)); border: 2px dashed var(--accent); cursor: grab; }
+  @media (prefers-color-scheme: dark) { .bm { color: #f0a383; } }
+  .bm:active { cursor: grabbing; }
+  .cta p { margin: 12px 0 0; }
+  .warn { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 14px; padding: 12px 16px; font-size: 14px; text-align: start; }
+  .notice { font-size: 13px; color: var(--muted); text-align: center; margin: 18px auto 0; max-width: 680px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .small { font-size: 13px; }
+  section.lang { padding-top: 40px; margin-top: 40px; border-top: 1px solid var(--line); scroll-margin-top: 60px; }
+  h2 { font-size: 28px; letter-spacing: -.02em; margin: 0 0 8px; }
+  .lead { font-size: 17px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 6px 22px 10px; margin: 16px 0; }
+  h3 { font-size: 17px; display: flex; align-items: center; gap: 10px; }
+  .tag { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #ec8a5e, #c2522b); color: #fff; font-size: 13px; flex: none; }
+  ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; }
+  ol.steps li { counter-increment: s; position: relative; padding-inline-start: 40px; margin: 12px 0; }
+  ol.steps li::before { content: counter(s); position: absolute; inset-inline-start: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; color: var(--accent-2); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  img.ico { width: 18px; height: 18px; vertical-align: -3px; }
+  .safe { background: var(--green-bg); color: var(--green-ink); border-radius: 14px; padding: 12px 16px 12px 44px; position: relative; font-size: 15px; }
+  [dir=rtl] .safe { padding: 12px 44px 12px 16px; }
+  .safe::before { content: "✓"; position: absolute; inset-inline-start: 14px; top: 12px; width: 20px; height: 20px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+  .manual { margin: 50px 0 60px; padding-top: 30px; border-top: 1px solid var(--line); }
+  .manual h2 { font-size: 20px; }
+  textarea { width: 100%; height: 76px; font: 12px ui-monospace, Consolas, monospace; direction: ltr; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--card); color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px 0 50px; }
 </style>
 </head>
 <body>
-<nav>${order.map((k) => `<a href="#${k}">${L[k].label}</a>`).join('·')}</nav>
-<h1>🧹 ${NAME}</h1>
-<p class="muted">v${version} · MIT · <a href="https://github.com/0lympedegouges/Claude-uploads-cleaner">GitHub</a></p>
-<p class="warn">⚠️ ${L.en.notAff}<br>${L.fr.notAff}</p>
+<nav><div class="wrap">
+  <a class="brand" href="#top"><img src="logo.svg" alt="">${NAME}</a>
+  <span class="langs">${order.map((k) => `<a href="#${k}">${L[k].label}</a>`).join('')}</span>
+</div></nav>
 
-<div class="box">
-  <a class="dl" href="${ZIP}" download>⬇️ ${ZIP}</a>
-  <a class="bm" href="${esc(href)}" title="${NAME}" onclick="event.preventDefault(); document.getElementById('dragtip').hidden = false;">🧹 ${NAME}</a>
-  <p id="dragtip" class="warn" hidden>⬆️ ${order.map((k) => `<span dir="${k === 'ar' ? 'rtl' : 'ltr'}">${L[k].dragTip}</span>`).join('<br>')}</p>
-  <p class="muted">${order.map((k) => `<span dir="${k === 'ar' ? 'rtl' : 'ltr'}">${L[k].drag}</span>`).join(' · ')}</p>
+<main class="wrap" id="top">
+<div class="hero">
+  <img class="logo" src="logo.svg" alt="${NAME} logo">
+  <h1>Claude <span>Uploads Cleaner</span></h1>
+  <p class="tag-line">${L.en.intro}</p>
+  <div class="chips">
+    <span class="chip">v${version}</span><span class="chip">MIT</span><span class="chip ok">✓ EN · FR · ES · 中文 · العربية</span>
+    <a class="chip" href="https://github.com/0lympedegouges/Claude-uploads-cleaner">GitHub ↗</a>
+  </div>
 </div>
+
+<div class="cta">
+  <div>
+    <h4>Chrome · Edge · Brave</h4>
+    <a class="btn dl" href="${ZIP}" download>⬇ ${ZIP}</a>
+    <p class="muted small">${L.en.extNote}<br>${L.fr.extNote}</p>
+  </div>
+  <div>
+    <h4>Bookmarklet · Firefox ✓</h4>
+    <a class="btn bm" href="${esc(href)}" title="${NAME}" onclick="event.preventDefault(); document.getElementById('dragtip').hidden = false;">🧹 ${NAME}</a>
+    <p class="muted small">${order.map((k) => `<span dir="${k === 'ar' ? 'rtl' : 'ltr'}">${L[k].drag}</span>`).join(' · ')}</p>
+  </div>
+</div>
+<p id="dragtip" class="warn" hidden>⬆️ ${order.map((k) => `<span dir="${k === 'ar' ? 'rtl' : 'ltr'}">${L[k].dragTip}</span>`).join('<br>')}</p>
+<p class="notice">${L.en.notAff}<br>${L.fr.notAff}</p>
+
 ${order.map(section).join('\n')}
 
+<div class="manual">
 <h2>${order.map((k) => `<span dir="auto">${L[k].label}</span>`).join(' · ')}</h2>
 ${order.map((k) => `<p class="muted" dir="${k === 'ar' ? 'rtl' : 'ltr'}">${L[k].manual}</p>`).join('\n')}
 <textarea readonly onclick="this.select()">${esc(href)}</textarea>
+</div>
+</main>
+<footer>${NAME} · MIT · <a href="https://github.com/0lympedegouges/Claude-uploads-cleaner">GitHub</a></footer>
 </body>
 </html>
 `;

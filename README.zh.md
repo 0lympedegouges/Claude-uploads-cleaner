@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🧹 Claude Uploads Cleaner
+<img src="docs/logo.svg" width="96" height="96" alt="Claude Uploads Cleaner logo">
+
+# Claude Uploads Cleaner
 
 **你知道自己给 Claude 发过多少个文件吗？**
 Claude Uploads Cleaner会找出哪些文件仍然有用，只删除不再有人需要的文件。
@@ -64,7 +66,7 @@ Claude Uploads Cleaner会找出哪些文件仍然有用，只删除不再有人�
 4. **打开“开发者模式”**：右上角的开关（Edge 中在左下角）。
 5. 点击 **“加载已解压的扩展程序”**，选择 `uploads-cleaner-extension` 文件夹。
 6. **固定图标**：点击地址栏旁的拼图图标 🧩，再点击 *Claude Uploads Cleaner* 旁边的图钉。
-7. 打开 **claude.ai** 并登录，然后点击 🧹 图标。面板会在右下角打开。
+7. 打开 **claude.ai** 并登录，然后点击 <img src="docs/logo.svg" width="16" height="16" alt="" align="absmiddle"> 图标。面板会在右下角打开。
 
 **须知。** 扩展只能访问 claude.ai 标签页，而且只在你点击图标时才会访问。它不会读取其他网站，也不会在后台运行。Chrome 启动时可能会提示有开发者模式扩展：对于不在应用店上架的扩展来说这是正常的，关闭提示即可。**更新方法**：下载新的 zip，替换文件夹中的内容，然后在 `chrome://extensions` 中点击该扩展下方的 ↻。**卸载方法**：点击该扩展下方的 *移除*。
 
