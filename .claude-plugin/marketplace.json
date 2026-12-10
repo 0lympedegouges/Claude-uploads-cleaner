@@ -1,12 +1,12 @@
 {
-  "name": "codecleaner",
+  "name": "uploads-cleaner",
   "description": "Analyse then clean the files you uploaded to claude.ai — when in doubt, keep.",
   "owner": {
     "name": "0lympedegouges"
   },
   "plugins": [
     {
-      "name": "codecleaner",
+      "name": "uploads-cleaner",
       "source": "./",
       "description": "Analyse then clean the files you uploaded to claude.ai, keeping anything that might still be useful."
     }

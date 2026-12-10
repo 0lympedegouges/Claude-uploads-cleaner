@@ -1,5 +1,5 @@
 /*
- * codecleaner — automatic reader for projects AND conversations.
+ * uploads-cleaner — automatic reader for projects AND conversations.
  *
  * Reads, never writes: it opens every project (every thread inside it, resolved
  * ones included) and every conversation (active and archived), loads the whole
@@ -10,8 +10,9 @@
  *   1. paste this file once
  *   2. __reader.start({ readOnly: ['Work project'] })     // protected = read, never asked, never cleaned
  *      options: only: [paths], skip: [paths] (resume), chats: false (projects only)
- *   3. every ~40 s: __reader.status()
- *   4. when done: __reader.summary() (cheap), results in localStorage 'codecleaner-crawl'
+ *   3. every ~40 s: __reader.status()  (pausedForUser: the person is using the tab;
+ *      reading waits until they stop for 3 s, then goes back to the page it was reading)
+ *   4. when done: __reader.summary() (cheap), results in localStorage 'uploads-cleaner-crawl'
  *      (shared by every claude.ai tab) and __reader.result()
  *
  * Each place gets:
@@ -25,7 +26,53 @@
  * in December 2026.
  */
 (() => {
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // ---- shared by every uploads-cleaner script (identical copy in each file) ----
+  // 1. Pauses that keep their pace in a background tab: Chrome slows the page's own
+  //    timers in a hidden tab (down to one per minute after 5 minutes), not a worker's.
+  // 2. A pause while the person is using the tab (scroll, click, typing), then it resumes.
+  // 3. A Web Lock while a job runs, so the browser does not freeze or discard the tab.
+  const CCT = (window.__ccTime = window.__ccTime || (() => {
+    const T = { lastUser: 0, worker: false };
+    let post = null;
+    try {
+      const src = 'onmessage=function(e){setTimeout(function(){postMessage(e.data[0])},e.data[1])}';
+      const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      const waiting = new Map();
+      let n = 0;
+      w.onmessage = (e) => { const f = waiting.get(e.data); if (f) { waiting.delete(e.data); T.worker = true; f(); } };
+      w.onerror = () => { post = null; };
+      post = (ms, f) => { const id = ++n; waiting.set(id, f); w.postMessage([id, ms]); };
+    } catch (e) { post = null; } // blocked by the page's security rules: plain timers only
+    // Both timers race: whichever fires first wins, so this is never slower than setTimeout.
+    T.sleep = (ms) => new Promise((r) => {
+      let done = false;
+      const f = () => { if (!done) { done = true; r(); } };
+      setTimeout(f, ms);
+      if (post) post(ms, f);
+    });
+    const mark = (e) => {
+      if (!e.isTrusted) return;
+      const t = e.target;
+      if (t && t.closest && t.closest('#uploads-cleaner-panel')) return;
+      T.lastUser = Date.now();
+    };
+    for (const type of ['wheel', 'pointerdown', 'keydown', 'touchstart']) addEventListener(type, mark, { capture: true, passive: true });
+    T.userActive = (quietMs = 3000) => Date.now() - T.lastUser < quietMs;
+    T.userIdle = async (quietMs = 3000, maxMs = 300000) => {
+      const start = Date.now();
+      let paused = false;
+      while (T.userActive(quietMs) && Date.now() - start < maxMs) { paused = true; await T.sleep(500); }
+      return paused;
+    };
+    let jobs = 0, release = null;
+    T.hold = () => {
+      if (jobs++ === 0 && navigator.locks) navigator.locks.request('uploads-cleaner-busy', () => new Promise((r) => { release = r; })).catch(() => {});
+    };
+    T.free = () => { if (jobs > 0 && --jobs === 0 && release) { release(); release = null; } };
+    return T;
+  })());
+  const sleep = CCT.sleep;
+  // ---- end of shared part ----
   const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
   // Matched by meaning in several languages; extend when needed.
@@ -49,7 +96,15 @@
     const scope = mainEl();
     const counts = {};
     const bump = (n) => { n = clean(n); if (n.length < 200 && FILE_NAME.test(n)) counts[n] = (counts[n] || 0) + 1; };
-    scope.querySelectorAll('button[aria-label],a[aria-label]').forEach((b) => { const m = b.getAttribute('aria-label').match(DOWNLOAD); if (m) bump(m[2]); });
+    scope.querySelectorAll('button[aria-label],a[aria-label]').forEach((b) => {
+      const label = b.getAttribute('aria-label');
+      const m = label.match(DOWNLOAD);
+      if (m) { bump(m[2]); return; }
+      // Any language: "<verb> <file.ext>". Seeing a name too many is safe: the file is then
+      // treated as mentioned somewhere, so it is kept or put in doubt, never deleted as an orphan.
+      const any = label.match(/^\S+(?:\s\S+)?\s+([^\n\/\\]{1,150}\.[A-Za-z0-9]{1,6})$/);
+      if (any) bump(any[1]);
+    });
     scope.querySelectorAll('img[alt]').forEach((i) => bump(i.getAttribute('alt')));
     scope.querySelectorAll('*').forEach((e) => { if (e.children.length === 0) bump(e.textContent.trim()); });
     for (const k in counts) P.files[k] = Math.max(P.files[k] || 0, counts[k]);
@@ -134,16 +189,41 @@
       .sort((a, b) => b.scrollHeight - a.scrollHeight)[0];
   }
 
+  // If the person used the tab (scrolled, clicked, typed), wait until they stop, then make
+  // sure we are still on the page being read; if they went elsewhere, come back to it.
+  async function backTo(href) {
+    const C = window.__crawl;
+    if (CCT.userActive()) {
+      if (C) C.pausedForUser = true;
+      await CCT.userIdle();
+      if (C) C.pausedForUser = false;
+    }
+    if (href && !arrived(href)) return go(href);
+    return true;
+  }
+
   // Lists are virtualised: collect after EVERY step, never only at the end.
   // Projects page history with a "load earlier" button; chats load as you scroll up.
-  async function loadWholeHistory(P, maxSteps = 800) {
+  // Reading is cumulative (a name seen once stays seen), so if the person scrolls the
+  // page meanwhile, nothing is lost: reading simply carries on from where the page is.
+  // The top is reached only when the history stops growing for ~3 s.
+  async function loadWholeHistory(P, href, maxSteps = 800) {
     collect(P);
-    let still = 0;
+    let still = 0, lastHeight = -1;
     for (let i = 0; i < maxSteps; i++) {
+      if (!(await backTo(href))) return false;
+      if (window.__crawl && !window.__crawl.running) return false;
       const b = moreButton();
       if (b) { b.scrollIntoView(); b.click(); await sleep(1200); collect(P); still = 0; continue; }
       const s = scroller();
-      if (!s || s.scrollTop <= 0) { if (++still >= 2) break; await sleep(800); continue; }
+      if (!s || s.scrollTop <= 0) {
+        const h = s ? s.scrollHeight : 0;
+        if (h === lastHeight) { if (++still >= 3) break; } else { still = 0; lastHeight = h; }
+        await sleep(1000);
+        collect(P);
+        continue;
+      }
+      still = 0;
       s.scrollTop = Math.max(0, s.scrollTop - s.clientHeight * 0.9);
       await sleep(700);
       collect(P);
@@ -176,7 +256,9 @@
     P.name = document.title.split(' - ')[0].trim() || label;
     if (!(await closeThread())) { P.complete = false; C.errors.push('cannot close thread in ' + P.name); }
     await settle();
-    if (!(await loadWholeHistory(P))) P.complete = false;
+    if (!(await loadWholeHistory(P, href))) P.complete = false;
+    await backTo(href);
+    if (!(await closeThread())) { P.complete = false; C.errors.push('cannot close thread in ' + P.name); }
     await expandResolved();
     const threads = threadLinks(href);
     P.threads = threads.length;
@@ -185,7 +267,9 @@
     for (const t of threads) {
       if (!C.running) { P.complete = false; break; }
       if (!(await go(t))) { P.complete = false; C.errors.push('cannot open thread ' + t); continue; }
-      if (!(await loadWholeHistory(P))) P.complete = false;
+      if (!(await loadWholeHistory(P, t))) P.complete = false;
+      await closeThread();
+      await backTo(href);
       await closeThread();
       await expandResolved();
     }
@@ -193,6 +277,7 @@
   }
 
   async function chatLinksFromList(C) {
+    let listHref = '/chats';
     const links = new Map();
     const grab = () => mainEl().querySelectorAll('a[href^="/chat/"]').forEach((a) => {
       const h = a.getAttribute('href').split('?')[0];
@@ -201,6 +286,8 @@
     const scrollAll = async () => {
       let same = 0, last = -1;
       for (let i = 0; i < 400 && same < 3; i++) {
+        if (!C.running) return;
+        await backTo(listHref);
         grab();
         const s = scroller();
         if (s) s.scrollTop = s.scrollHeight; else window.scrollTo(0, document.body.scrollHeight);
@@ -214,7 +301,9 @@
     if (!(await go('/chats'))) { C.errors.push('cannot open conversation list'); C.chatsComplete = false; return links; }
     await scrollAll();
     // Archived conversations have their own list (verified December 2026: /chats?surface=archived).
-    if (await go('/chats?surface=archived')) { await scrollAll(); return links; }
+    listHref = '/chats?surface=archived';
+    if (await go(listHref)) { await scrollAll(); return links; }
+    listHref = '/chats';
     // Fallback: the list filter menu ("Filter ▾" → "Archived").
     const filter = [...mainEl().querySelectorAll('button')].find((b) => FILTER_BUTTON.test(b.innerText.trim()));
     if (filter) {
@@ -235,14 +324,15 @@
     if (window.__crawl && window.__crawl.running) return { ok: false, error: 'ALREADY_RUNNING' };
     const readOnly = (opts.readOnly || []).map(norm);
     const skip = new Set(opts.skip || []);
-    const saved = JSON.parse(localStorage.getItem('codecleaner-crawl') || '{}');
+    const saved = JSON.parse(localStorage.getItem('uploads-cleaner-crawl') || '{}');
     const C = (window.__crawl = {
       running: true, startedAt: new Date().toISOString(), log: [], errors: [], chatsComplete: true,
       places: opts.skip ? saved.places || {} : {},
     });
-    const save = () => localStorage.setItem('codecleaner-crawl', JSON.stringify({ places: C.places, chatsComplete: C.chatsComplete, errors: C.errors, updatedAt: new Date().toISOString() }));
+    const save = () => localStorage.setItem('uploads-cleaner-crawl', JSON.stringify({ places: C.places, chatsComplete: C.chatsComplete, errors: C.errors, done: !!C.done, stopped: !!C.stopped, updatedAt: new Date().toISOString() }));
 
     (async () => {
+      CCT.hold();
       try {
         const projects = projectLinks().filter(([h]) => !skip.has(h) && (!opts.only || opts.only.includes(h)));
         C.total = projects.length;
@@ -266,16 +356,20 @@
             const P = (C.places[href] = newPlace('chat', title));
             try {
               if (!(await go(href))) { P.complete = false; C.errors.push('cannot open ' + href); }
-              else if (!(await loadWholeHistory(P))) P.complete = false;
+              else if (!(await loadWholeHistory(P, href))) P.complete = false;
             } catch (e) { P.complete = false; C.errors.push(href + ': ' + e.message); }
             finish(P, readOnly);
             save();
           }
           C.log.push(`${chats.length} conversations read`);
         }
+      } catch (e) {
+        C.errors.push('reader: ' + e.message);
       } finally {
-        C.running = false; C.done = true; C.finishedAt = new Date().toISOString();
+        C.stopped = !C.running; // stop() was called before the end
+        C.running = false; C.done = !C.stopped; C.finishedAt = new Date().toISOString();
         save();
+        CCT.free();
       }
     })();
     return { ok: true };
@@ -286,16 +380,26 @@
   R.status = () => {
     const C = window.__crawl;
     if (!C) return { running: false };
-    return { running: C.running, done: Object.keys(C.places).length, total: C.total, last: C.log.slice(-2), errors: C.errors.length };
+    return {
+      running: C.running, done: Object.keys(C.places).length, total: C.total, last: C.log.slice(-2), errors: C.errors.length,
+      finished: !!C.done,
+      pausedForUser: !!C.pausedForUser,   // the person is using the tab: reading waits, then resumes
+      hiddenTab: document.hidden,          // a hidden tab may stop the page from loading history: keep its window visible
+    };
   };
 
   /** One line per place, no file lists — cheap to read. */
   R.summary = () => {
-    const places = (window.__crawl && window.__crawl.places) || (JSON.parse(localStorage.getItem('codecleaner-crawl') || '{}').places || {});
+    const places = (window.__crawl && window.__crawl.places) || (JSON.parse(localStorage.getItem('uploads-cleaner-crawl') || '{}').places || {});
     return Object.values(places).map((p) => `${p.kind} ${p.name}: ${Object.keys(p.files).length} names, ${p.unnamed} unnamed, threads ${p.threads}/${p.threadsAnnounced}${p.complete ? '' : ' INCOMPLETE'}${p.protected ? ' PROTECTED' : ''}`);
   };
 
-  R.result = () => JSON.parse(localStorage.getItem('codecleaner-crawl') || 'null');
+  // Used by the bookmarklet panel to move between pages the same way the reader does.
+  R._go = go;
+  R._closeThread = closeThread;
+  R._settle = settle;
+
+  R.result = () => JSON.parse(localStorage.getItem('uploads-cleaner-crawl') || 'null');
 
   return { loaded: true };
 })();

@@ -1,7 +1,7 @@
 {
-  "name": "codecleaner",
-  "version": "0.2.0",
-  "description": "codecleaner: find out which files you uploaded to claude.ai are still useful, then delete only the ones nobody needs anymore. Analyse first, clean second.",
+  "name": "uploads-cleaner",
+  "version": "1.0.0",
+  "description": "uploads-cleaner: find out which files you uploaded to claude.ai are still useful, then delete only the ones nobody needs anymore. Analyse first, clean second.",
   "author": {
     "name": "0lympedegouges"
   },

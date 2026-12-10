@@ -1,0 +1,8 @@
+{
+  "name": {
+    "message": "Claude Uploads Cleaner"
+  },
+  "description": {
+    "message": "Unofficial, not affiliated with Anthropic. Cleans the files you uploaded to claude.ai the careful way: analyse first, delete only after your yes."
+  }
+}

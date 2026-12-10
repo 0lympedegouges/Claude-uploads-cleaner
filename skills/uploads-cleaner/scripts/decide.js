@@ -1,5 +1,5 @@
 /*
- * codecleaner — decision step, run on the "Uploaded files" page AFTER
+ * uploads-cleaner — decision step, run on the "Uploaded files" page AFTER
  * uploads-page.js is loaded and the reader (project-reader.js) has finished.
  *
  * It applies the SKILL.md decision rules to every uploaded file, in the page,
@@ -13,9 +13,11 @@
  *     answers: { '<place path>': { 'file.pdf': 'USELESS' | 'USEFUL' | 'DOUBT' } },  // optional
  *     answeredNone: ['<place path>'],         // places whose answer was "I need none of my files"
  *     orphanPolicy: 'delete' (default) | 'doubt' | 'keep',
+ *     alreadyDeleted: ['<key>'],              // keys deleted by earlier cleanings: their copies were
+ *                                             // "used up", so the same answers never vouch for another copy
  *   })  → counts per status/reason, and whether orphans could be deleted (and why not)
  *
- *   __decide.plan()               → the full plan (also in localStorage 'codecleaner-plan')
+ *   __decide.plan()               → the full plan (also in localStorage 'uploads-cleaner-plan')
  *   __decide.keys('delete')       → exact keys to pass to __cc.startDelete
  *   __decide.reportData(lang)     → compact JSON for templates/report.html
  *   __decide.move(keys, status)   → apply a user redirection ("keep these", "delete those")
@@ -28,7 +30,7 @@
 
   D.run = (o = {}) => {
     if (!window.__cc || !__cc.list) return { ok: false, error: 'LOAD uploads-page.js FIRST' };
-    const crawl = JSON.parse(localStorage.getItem('codecleaner-crawl') || 'null');
+    const crawl = JSON.parse(localStorage.getItem('uploads-cleaner-crawl') || 'null');
     if (!crawl || !crawl.places) return { ok: false, error: 'RUN THE READER FIRST' };
     const today = new Date(o.today || new Date().toISOString().slice(0, 10));
     const minAge = Number.isFinite(o.minAgeDays) ? o.minAgeDays : 30;
@@ -37,6 +39,8 @@
     const answers = o.answers || {};
     const none = new Set(o.answeredNone || []);
     const policy = o.orphanPolicy || 'delete';
+    const consumed = {};
+    for (const k of o.alreadyDeleted || []) { const n = N(String(k).split(' | ')[0]); consumed[n] = (consumed[n] || 0) + 1; }
 
     // Who mentions which name, and how many copies.
     const protectedNames = {};
@@ -65,7 +69,12 @@
     const rows = __cc.list().rows;
     const copies = {};
     rows.forEach((r) => { const n = N(r.name); copies[n] = (copies[n] || 0) + 1; });
-    const used = {};
+    // Rank of each copy among those with the same name, oldest first: when only some copies
+    // can be deleted, the oldest go and the newest stays.
+    const rank = new Map();
+    const byName = {};
+    rows.forEach((r) => { (byName[N(r.name)] = byName[N(r.name)] || []).push(r); });
+    for (const g of Object.values(byName)) g.slice().sort((a, b) => String(a.dateISO || '').localeCompare(String(b.dateISO || ''))).forEach((r, i) => rank.set(r, i));
     const plan = rows.map((r) => {
       const n = N(r.name);
       const out = { key: r.key, name: r.name, size: r.size, date: r.dateISO || r.date, surface: r.surface, duplicateOf: copies[n], owners: (claims[n] || []).map((c) => c.place) };
@@ -87,9 +96,10 @@
       }
       if (c.some((x) => x.verdict === 'USEFUL')) return set('keep', 'useful');
       if (c.some((x) => x.verdict !== 'USELESS')) return set('doubt', 'doubt_answer');
-      const claimed = c.reduce((s, x) => s + x.copies, 0);
-      used[n] = (used[n] || 0) + 1;
-      return used[n] <= claimed ? set('delete', 'useless') : set('doubt', 'count_mismatch');
+      // Several copies received by different chats or projects: the user decides.
+      if (copies[n] > 1 && new Set(c.map((x) => x.place)).size > 1) return set('doubt', 'several_owners');
+      const claimed = c.reduce((s, x) => s + x.copies, 0) - (consumed[n] || 0);
+      return rank.get(r) < claimed ? set('delete', 'useless') : set('doubt', 'count_mismatch');
     });
 
     // Duplicates: the newest copy of a group that is not wholly deletable is always kept.
@@ -102,7 +112,7 @@
     }
 
     D._plan = plan;
-    localStorage.setItem('codecleaner-plan', JSON.stringify(plan));
+    localStorage.setItem('uploads-cleaner-plan', JSON.stringify(plan));
     const counts = {};
     plan.forEach((p) => { const k = p.status + ':' + p.reason; counts[k] = (counts[k] || 0) + 1; });
     return {
@@ -117,7 +127,7 @@
     };
   };
 
-  D.plan = () => D._plan || JSON.parse(localStorage.getItem('codecleaner-plan') || '[]');
+  D.plan = () => D._plan || JSON.parse(localStorage.getItem('uploads-cleaner-plan') || '[]');
   D.keys = (status = 'delete') => D.plan().filter((p) => p.status === status).map((p) => p.key);
 
   D.move = (keys, status) => {
@@ -126,7 +136,7 @@
     let n = 0;
     plan.forEach((p) => { if (set.has(p.key) && p.name) { p.status = status; p.reason = 'user_choice'; n++; } });
     D._plan = plan;
-    localStorage.setItem('codecleaner-plan', JSON.stringify(plan));
+    localStorage.setItem('uploads-cleaner-plan', JSON.stringify(plan));
     return { moved: n };
   };
 

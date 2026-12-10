@@ -1,0 +1,8 @@
+{
+  "name": {
+    "message": "Claude Uploads Cleaner"
+  },
+  "description": {
+    "message": "غير رسمي وغير تابع لشركة Anthropic. ينظّف بحذر ملفاتك المرفوعة إلى claude.ai: يحلّل أولًا ولا يحذف إلا بعد موافقتك."
+  }
+}

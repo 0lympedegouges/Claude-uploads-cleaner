@@ -16,7 +16,7 @@ Tell the user, in plain words: "claude.ai changed how this page is built. I've s
 - Do not click any delete button. Opening a confirmation and pressing Cancel is allowed only if needed to understand it.
 
 ## 3. Propose a fix
-- Copy the current script to `~/.codecleaner/page-override.js` and change only what is needed. Keep every safety check (structure check, exact verb match, confirmation detection, row-count verification, stop after 3 failures).
+- Copy the current script to `~/.uploads-cleaner/page-override.js` and change only what is needed. Keep every safety check (structure check, exact verb match, confirmation detection, row-count verification, stop after 3 failures).
 - Show the user a short, plain summary of what changed ("the delete buttons are now icons labelled 'Remove …'").
 
 ## 4. Test in Analyse mode
@@ -26,7 +26,7 @@ Inject the override and run `check()`, `loadAll()`, `summary()` and a few `list(
 "The fix works in analysis mode. Use it for cleaning?" Only a clear yes counts. From then on, `page-override.js` is used instead of the bundled script, until a newer skill version ships a fix.
 
 ## 6. Offer to share the fix
-Ask: "Do you want to send this fix to the codecleaner project on GitHub so it works for everyone?" If yes:
+Ask: "Do you want to send this fix to the uploads-cleaner project on GitHub so it works for everyone?" If yes:
 - Prepare an issue or pull request for `https://github.com/0lympedegouges/Claude-uploads-cleaner` with the diff and a description of the change.
 - **Remove every personal detail first** (file names, project names, chat titles, email). Show the user the exact text before sending; send only after their yes.
 - If the user has the `gh` command signed in, it can open the issue/PR; otherwise give them a prefilled link or the text to paste.

@@ -1,6 +1,6 @@
-# Personal data written by codecleaner never belongs in the repository
-.codecleaner/
-codecleaner-data/
+# Personal data written by uploads-cleaner never belongs in the repository
+.uploads-cleaner/
+uploads-cleaner-data/
 *.local.json
 reports/
 
@@ -10,3 +10,8 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+*.local.md
+
+# Build tools
+node_modules/
+.codecleaner/

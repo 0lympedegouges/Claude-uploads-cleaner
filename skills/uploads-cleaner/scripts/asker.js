@@ -1,5 +1,5 @@
 /*
- * codecleaner — ask the conversation or project that is open on screen which of
+ * uploads-cleaner — ask the conversation or project that is open on screen which of
  * its files it still needs, wait for the answer, and parse it.
  *
  * THIS WRITES ONE MESSAGE in the open conversation and uses some of the user's
@@ -13,7 +13,53 @@
  * missing files as DOUBT.
  */
 (() => {
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // ---- shared by every uploads-cleaner script (identical copy in each file) ----
+  // 1. Pauses that keep their pace in a background tab: Chrome slows the page's own
+  //    timers in a hidden tab (down to one per minute after 5 minutes), not a worker's.
+  // 2. A pause while the person is using the tab (scroll, click, typing), then it resumes.
+  // 3. A Web Lock while a job runs, so the browser does not freeze or discard the tab.
+  const CCT = (window.__ccTime = window.__ccTime || (() => {
+    const T = { lastUser: 0, worker: false };
+    let post = null;
+    try {
+      const src = 'onmessage=function(e){setTimeout(function(){postMessage(e.data[0])},e.data[1])}';
+      const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      const waiting = new Map();
+      let n = 0;
+      w.onmessage = (e) => { const f = waiting.get(e.data); if (f) { waiting.delete(e.data); T.worker = true; f(); } };
+      w.onerror = () => { post = null; };
+      post = (ms, f) => { const id = ++n; waiting.set(id, f); w.postMessage([id, ms]); };
+    } catch (e) { post = null; } // blocked by the page's security rules: plain timers only
+    // Both timers race: whichever fires first wins, so this is never slower than setTimeout.
+    T.sleep = (ms) => new Promise((r) => {
+      let done = false;
+      const f = () => { if (!done) { done = true; r(); } };
+      setTimeout(f, ms);
+      if (post) post(ms, f);
+    });
+    const mark = (e) => {
+      if (!e.isTrusted) return;
+      const t = e.target;
+      if (t && t.closest && t.closest('#uploads-cleaner-panel')) return;
+      T.lastUser = Date.now();
+    };
+    for (const type of ['wheel', 'pointerdown', 'keydown', 'touchstart']) addEventListener(type, mark, { capture: true, passive: true });
+    T.userActive = (quietMs = 3000) => Date.now() - T.lastUser < quietMs;
+    T.userIdle = async (quietMs = 3000, maxMs = 300000) => {
+      const start = Date.now();
+      let paused = false;
+      while (T.userActive(quietMs) && Date.now() - start < maxMs) { paused = true; await T.sleep(500); }
+      return paused;
+    };
+    let jobs = 0, release = null;
+    T.hold = () => {
+      if (jobs++ === 0 && navigator.locks) navigator.locks.request('uploads-cleaner-busy', () => new Promise((r) => { release = r; })).catch(() => {});
+    };
+    T.free = () => { if (jobs > 0 && --jobs === 0 && release) { release(); release = null; } };
+    return T;
+  })());
+  const sleep = CCT.sleep;
+  // ---- end of shared part ----
   const A = (window.__asker = { job: null });
 
   const composer = () =>
@@ -69,7 +115,9 @@
     const before = lastText();
     const job = (A.job = { state: 'waiting', startedAt: Date.now(), answer: null, parsed: null });
     (async () => {
+      CCT.hold();
       try {
+        await CCT.userIdle();
         typeInto(box, question);
         await sleep(600);
         const b = sendButton(box);
@@ -88,6 +136,7 @@
         job.state = last ? 'done' : 'error';
         if (!last) job.error = 'NO_ANSWER';
       } catch (e) { job.state = 'error'; job.error = e.message; }
+      finally { CCT.free(); }
     })();
     return { ok: true };
   };

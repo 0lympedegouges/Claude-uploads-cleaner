@@ -1,0 +1,8 @@
+{
+  "name": {
+    "message": "Claude Uploads Cleaner"
+  },
+  "description": {
+    "message": "非官方，与 Anthropic 无关联。谨慎清理你上传到 claude.ai 的文件：先分析，确认后才删除。"
+  }
+}

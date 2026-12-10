@@ -1,5 +1,5 @@
 /*
- * codecleaner — helpers for the claude.ai "Uploaded files" page
+ * uploads-cleaner — helpers for the claude.ai "Uploaded files" page
  * (Settings → Privacy → Uploaded files).
  *
  * Paste the whole file into the browser's JavaScript tool once per page load.
@@ -16,9 +16,55 @@
  */
 (() => {
   const CC = (window.__cc = window.__cc || {});
-  CC.version = '0.1.0';
+  CC.version = '0.3.0';
 
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // ---- shared by every uploads-cleaner script (identical copy in each file) ----
+  // 1. Pauses that keep their pace in a background tab: Chrome slows the page's own
+  //    timers in a hidden tab (down to one per minute after 5 minutes), not a worker's.
+  // 2. A pause while the person is using the tab (scroll, click, typing), then it resumes.
+  // 3. A Web Lock while a job runs, so the browser does not freeze or discard the tab.
+  const CCT = (window.__ccTime = window.__ccTime || (() => {
+    const T = { lastUser: 0, worker: false };
+    let post = null;
+    try {
+      const src = 'onmessage=function(e){setTimeout(function(){postMessage(e.data[0])},e.data[1])}';
+      const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      const waiting = new Map();
+      let n = 0;
+      w.onmessage = (e) => { const f = waiting.get(e.data); if (f) { waiting.delete(e.data); T.worker = true; f(); } };
+      w.onerror = () => { post = null; };
+      post = (ms, f) => { const id = ++n; waiting.set(id, f); w.postMessage([id, ms]); };
+    } catch (e) { post = null; } // blocked by the page's security rules: plain timers only
+    // Both timers race: whichever fires first wins, so this is never slower than setTimeout.
+    T.sleep = (ms) => new Promise((r) => {
+      let done = false;
+      const f = () => { if (!done) { done = true; r(); } };
+      setTimeout(f, ms);
+      if (post) post(ms, f);
+    });
+    const mark = (e) => {
+      if (!e.isTrusted) return;
+      const t = e.target;
+      if (t && t.closest && t.closest('#uploads-cleaner-panel')) return;
+      T.lastUser = Date.now();
+    };
+    for (const type of ['wheel', 'pointerdown', 'keydown', 'touchstart']) addEventListener(type, mark, { capture: true, passive: true });
+    T.userActive = (quietMs = 3000) => Date.now() - T.lastUser < quietMs;
+    T.userIdle = async (quietMs = 3000, maxMs = 300000) => {
+      const start = Date.now();
+      let paused = false;
+      while (T.userActive(quietMs) && Date.now() - start < maxMs) { paused = true; await T.sleep(500); }
+      return paused;
+    };
+    let jobs = 0, release = null;
+    T.hold = () => {
+      if (jobs++ === 0 && navigator.locks) navigator.locks.request('uploads-cleaner-busy', () => new Promise((r) => { release = r; })).catch(() => {});
+    };
+    T.free = () => { if (jobs > 0 && --jobs === 0 && release) { release(); release = null; } };
+    return T;
+  })());
+  const sleep = CCT.sleep;
+  // ---- end of shared part ----
   const text = (el) => (el && el.innerText ? el.innerText : '').trim();
   const norm = (s) => (s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
 
@@ -82,7 +128,7 @@
     return after.length === 1 ? after[0] : after.length ? after[after.length - 1] : null;
   }
 
-  // ---------- dates (FR + EN + ISO, unknown → null) ----------
+  // ---------- dates (FR, EN, ES, ZH, AR + ISO, unknown → null) ----------
 
   const MONTHS = {
     jan: 1, janv: 1, january: 1, janvier: 1,
@@ -97,17 +143,33 @@
     oct: 10, october: 10, octobre: 10,
     nov: 11, november: 11, novembre: 11,
     dec: 12, 'déc': 12, december: 12, 'décembre': 12, decembre: 12,
+    // Spanish
+    ene: 1, enero: 1, febrero: 2, marzo: 3, abr: 4, abril: 4, mayo: 5, junio: 6, julio: 7,
+    ago: 8, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, dic: 12, diciembre: 12,
+    // Arabic (Gregorian month names, Egyptian and Levantine forms)
+    'يناير': 1, 'فبراير': 2, 'مارس': 3, 'أبريل': 4, 'ابريل': 4, 'إبريل': 4, 'مايو': 5, 'يونيو': 6, 'يوليو': 7,
+    'أغسطس': 8, 'اغسطس': 8, 'سبتمبر': 9, 'أكتوبر': 10, 'اكتوبر': 10, 'نوفمبر': 11, 'ديسمبر': 12,
+    'كانون الثاني': 1, 'شباط': 2, 'آذار': 3, 'نيسان': 4, 'أيار': 5, 'حزيران': 6, 'تموز': 7, 'آب': 8,
+    'أيلول': 9, 'تشرين الأول': 10, 'تشرين الثاني': 11, 'كانون الأول': 12,
   };
 
   function parseDate(s) {
     if (!s) return null;
+    // Arabic-Indic and Persian digits → 0-9
+    s = s.replace(/[٠-٩]/g, (c) => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, (c) => c.charCodeAt(0) - 0x6f0);
     const iso = s.match(/(\d{4})-(\d{2})-(\d{2})/);
     if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+    // Chinese / Japanese: 2026年1月5日
+    const cjk = s.match(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+    if (cjk) return `${cjk[1]}-${cjk[2].padStart(2, '0')}-${cjk[3].padStart(2, '0')}`;
+    // Two-word Arabic month names (كانون الثاني…) before splitting into words
+    for (const k of Object.keys(MONTHS)) if (k.includes(' ') && s.includes(k)) s = s.replace(k, ' ' + MONTHS[k] + 'm ');
     const words = s.toLowerCase().replace(/[.,]/g, ' ').split(/\s+/).filter(Boolean);
     let d = null, m = null, y = null;
     for (const w of words) {
       if (/^\d{4}$/.test(w)) y = +w;
       else if (/^\d{1,2}$/.test(w)) d = +w;
+      else if (/^\d{1,2}m$/.test(w)) m = parseInt(w, 10);
       else if (MONTHS[w] || MONTHS[w.slice(0, 4)] || MONTHS[w.slice(0, 3)]) m = MONTHS[w] || MONTHS[w.slice(0, 4)] || MONTHS[w.slice(0, 3)];
     }
     if (!d || !m || !y) return null;
@@ -163,8 +225,13 @@
       if (!p) return { ok: false, error: 'PANEL_NOT_FOUND' };
       const b = loadMoreButton(p);
       const count = fileRows(table(p)).length;
-      if (!b) return { ok: true, more: false, count, clicks };
       if (Date.now() - start > budgetMs) return { ok: true, more: true, count, clicks };
+      if (!b) {
+        // No button: the list may load the next files when scrolled to the bottom instead.
+        if (await scrollForMore(p, count)) { clicks++; continue; }
+        return { ok: true, more: false, count, clicks };
+      }
+      await CCT.userIdle();
       b.click();
       clicks++;
       for (let i = 0; i < 40; i++) {
@@ -173,6 +240,22 @@
       }
     }
   };
+
+  // Scrolls the panel's list to the bottom and waits up to ~4 s for more rows.
+  async function scrollForMore(p, count) {
+    const t = table(p);
+    let box = t && t.parentElement;
+    while (box && box !== p.parentElement && !(box.scrollHeight > box.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+    const rows = fileRows(t);
+    if (rows.length) rows[rows.length - 1].scrollIntoView({ block: 'end' });
+    if (box && box !== p.parentElement) box.scrollTop = box.scrollHeight;
+    for (let i = 0; i < 16; i++) {
+      await sleep(250);
+      const q = panel();
+      if (q && (fileRows(table(q)).length > count || loadMoreButton(q))) return true;
+    }
+    return false;
+  }
 
   /** Every file row currently listed. Use summary() first on big accounts. */
   CC.list = (from = 0, to = Infinity) => {
@@ -248,8 +331,12 @@
     const job = (CC.job = { running: true, total: keys.length, deleted: [], skipped: [], failed: [], stopReason: null, startedAt: new Date().toISOString() });
 
     (async () => {
+      CCT.hold();
       let streak = 0;
       for (const key of keys) {
+        if (!job.running) { job.stopReason = job.stopReason || 'STOPPED_BY_USER'; break; }
+        // Never click while the person is using the page: wait until they stop for 3 s.
+        if (CCT.userActive()) { job.pausedForUser = true; await CCT.userIdle(); job.pausedForUser = false; }
         if (!job.running) { job.stopReason = job.stopReason || 'STOPPED_BY_USER'; break; }
         const p = panel();
         if (!p) { job.stopReason = 'PANEL_CLOSED'; break; }
@@ -286,7 +373,8 @@
       job.running = false;
       job.finishedAt = new Date().toISOString();
       if (!job.stopReason) job.stopReason = 'DONE';
-    })();
+      CCT.free();
+    })().catch((e) => { job.running = false; job.stopReason = job.stopReason || 'ERROR: ' + e.message; CCT.free(); });
 
     return { ok: true, started: keys.length, verb, pauseMs };
   };
@@ -307,6 +395,8 @@
       failedCount: j.failed.length,
       skippedCount: j.skipped.length,
       stopReason: j.running ? null : j.stopReason,
+      pausedForUser: !!j.pausedForUser,
+      hiddenTab: document.hidden,
       newDeleted: j.deleted.slice(since),
       failed: j.failed,
       skipped: j.skipped,

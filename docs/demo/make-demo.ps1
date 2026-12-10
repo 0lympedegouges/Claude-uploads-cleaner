@@ -2,7 +2,7 @@
 # Usage (PowerShell):  .\docs\demo\make-demo.ps1
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
-$template = Get-Content -Raw -Encoding utf8 (Join-Path $root 'skills\codecleaner\templates\report.html')
+$template = Get-Content -Raw -Encoding utf8 (Join-Path $root 'skills\uploads-cleaner\templates\report.html')
 $edge = @(
   "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
   "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe"
@@ -13,9 +13,9 @@ function New-Shot($lang, $kind, $filter, $out) {
   $data = Get-Content -Raw -Encoding utf8 (Join-Path $PSScriptRoot "demo-$kind.json") | ConvertFrom-Json
   $data.lang = $lang
   $json = $data | ConvertTo-Json -Depth 6 -Compress
-  $html = $template.Replace('const DATA = null; // CODECLEANER_DATA', "const DATA = $json;")
+  $html = $template.Replace('const DATA = null; // UPLOADS_CLEANER_DATA', "const DATA = $json;")
   if ($filter) { $html = $html.Replace("render();`n</script>", "filter = '$filter'; render();`n</script>") }
-  $tmp = Join-Path $env:TEMP "codecleaner-demo-$lang-$kind.html"
+  $tmp = Join-Path $env:TEMP "uploads-cleaner-demo-$lang-$kind.html"
   [IO.File]::WriteAllText($tmp, $html, [Text.UTF8Encoding]::new($false))
   $png = Join-Path $root "docs\images\$out"
   $edgeArgs = @('--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-color-profile=srgb',

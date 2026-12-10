@@ -43,7 +43,7 @@ Send exactly this message, in the user's language, and wait for the answer to fi
 
 **English**
 ```
-[codecleaner] I'm cleaning up the files I uploaded to Claude. For each file I sent you in this conversation/project, tell me if you still need it. Answer ONLY with lines in this format, nothing else:
+[uploads-cleaner] I'm cleaning up the files I uploaded to Claude. For each file I sent you in this conversation/project, tell me if you still need it. Answer ONLY with lines in this format, nothing else:
 USELESS: <exact file name> ×<number of copies>
 USEFUL: <exact file name> ×<number of copies>
 DOUBT: <exact file name> ×<number of copies>
@@ -52,7 +52,7 @@ If you only see technical identifiers instead of the real file names, answer onl
 
 **Français**
 ```
-[codecleaner] Je fais le ménage dans les fichiers que j'ai importés sur Claude. Pour chaque fichier que je t'ai envoyé dans cette conversation/ce projet, dis-moi s'il te sert encore. Réponds UNIQUEMENT avec des lignes dans ce format, rien d'autre :
+[uploads-cleaner] Je fais le ménage dans les fichiers que j'ai importés sur Claude. Pour chaque fichier que je t'ai envoyé dans cette conversation/ce projet, dis-moi s'il te sert encore. Réponds UNIQUEMENT avec des lignes dans ce format, rien d'autre :
 USELESS: <nom exact du fichier> ×<nombre de copies>
 USEFUL: <nom exact du fichier> ×<nombre de copies>
 DOUBT: <nom exact du fichier> ×<nombre de copies>
