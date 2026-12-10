@@ -496,6 +496,16 @@
     if (!r.ok) say('read', r.error);
     renderRead();
   }
+  // Reading that was cut short (window closed, page reloaded) picks up where it was, without
+  // reading again what is already done. Not after a Stop click, and not for a reading over a day old.
+  // Only reading resumes on its own: deleting always waits for a new yes.
+  function autoResume() {
+    const st = window.__reader && window.__reader.status();
+    const cr = crawl();
+    if ((st && st.running) || !cr || cr.done || cr.stopped || !cr.places || !Object.keys(cr.places).length) return;
+    if (!cr.updatedAt || Date.now() - Date.parse(cr.updatedAt) > 864e5) return;
+    startRead(true);
+  }
 
   // ---------- step 2: ask (optional) ----------
 
@@ -727,7 +737,7 @@
   // ---------- public ----------
 
   window.__ccPanel = {
-    show() { if (!root.isConnected) document.body.append(root); root.classList.remove('min'); renderRead(); renderClean(); },
+    show() { if (!root.isConnected) document.body.append(root); root.classList.remove('min'); renderRead(); renderClean(); autoResume(); },
     // A new analysis starts a new cleaning journal.
   };
   // The panel survives moves between claude.ai pages; put it back if the app removed it.

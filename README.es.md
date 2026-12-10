@@ -68,7 +68,7 @@ La extensión no está en la Chrome Web Store: se descarga aquí, desde GitHub. 
 6. **Fija el icono**: haz clic en la pieza de puzle 🧩 junto a la barra de direcciones y luego en la chincheta junto a *Claude Uploads Cleaner*.
 7. Ve a **claude.ai**, inicia sesión y haz clic en el icono <img src="docs/logo.svg" width="16" height="16" alt="" align="absmiddle">. El panel se abre abajo a la derecha.
 
-**Conviene saber.** La extensión solo tiene acceso a la pestaña de claude.ai, y solo cuando haces clic en su icono. No lee ningún otro sitio y no funciona en segundo plano. Chrome puede mostrar al arrancar un aviso sobre las extensiones en modo de desarrollador: es normal para una extensión instalada fuera de la Chrome Web Store, basta con cerrarlo. **Para actualizarla**, descarga el nuevo zip, sustituye el contenido de la carpeta y haz clic en ↻ bajo la extensión en `chrome://extensions`. **Para quitarla**, haz clic en *Quitar* bajo la extensión.
+**Conviene saber.** La extensión solo funciona en claude.ai, y solo cuando haces clic en su icono. Entonces abre claude.ai en una ventana aparte que hace el trabajo: llévala a una esquina y sigue usando el navegador (solo no la minimices). Si la cierras o la página se recarga, el siguiente clic retoma la lectura donde se quedó. No lee ningún otro sitio y no funciona en segundo plano. Chrome puede mostrar al arrancar un aviso sobre las extensiones en modo de desarrollador: es normal para una extensión instalada fuera de la Chrome Web Store, basta con cerrarlo. **Para actualizarla**, descarga el nuevo zip, sustituye el contenido de la carpeta y haz clic en ↻ bajo la extensión en `chrome://extensions`. **Para quitarla**, haz clic en *Quitar* bajo la extensión.
 
 ## El marcador
 

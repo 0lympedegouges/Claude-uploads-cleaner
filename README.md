@@ -73,7 +73,7 @@ The extension is not on the Chrome Web Store: you download it here, from GitHub.
 6. **Pin the icon**: click the puzzle piece 🧩 next to the address bar, then the pin next to *Claude Uploads Cleaner*.
 7. Go to **claude.ai**, sign in, and click the <img src="docs/logo.svg" width="16" height="16" alt="" align="absmiddle"> icon. The panel opens at the bottom right.
 
-**Good to know.** The extension can only reach the claude.ai tab, and only when you click its icon. It reads no other site and does not run in the background. Chrome may show a reminder about developer-mode extensions when it starts: that is normal for an extension installed outside the Chrome Web Store, just close it. **To update**, download the new zip, replace the folder's contents, then click ↻ under the extension in `chrome://extensions`. **To remove it**, click *Remove* under the extension.
+**Good to know.** The extension only works on claude.ai, and only when you click its icon. It then opens claude.ai in a separate window that does the work: push that window to a corner and keep using your browser (just don't minimise it). If you close it or the page reloads, the next click picks the reading up where it stopped. It reads no other site and does not run in the background. Chrome may show a reminder about developer-mode extensions when it starts: that is normal for an extension installed outside the Chrome Web Store, just close it. **To update**, download the new zip, replace the folder's contents, then click ↻ under the extension in `chrome://extensions`. **To remove it**, click *Remove* under the extension.
 
 ## The bookmarklet
 
