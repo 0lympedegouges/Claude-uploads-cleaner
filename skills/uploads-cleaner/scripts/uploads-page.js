@@ -16,7 +16,7 @@
  */
 (() => {
   const CC = (window.__cc = window.__cc || {});
-  CC.version = '0.3.0';
+  CC.version = '0.3.1';
 
   // ---- shared by every uploads-cleaner script (identical copy in each file) ----
   // 1. Pauses that keep their pace in a background tab: Chrome slows the page's own
@@ -100,9 +100,13 @@
     const dateText = norm(text(tds[1]));
     const surface = norm(text(tds[2]).replace(/\n+/g, ' | '));
     const location = norm(text(tds[3]));
-    const btn = [...tr.querySelectorAll('button[aria-label]')].find((b) => norm(b.getAttribute('aria-label')).includes(name));
-    const label = btn ? norm(btn.getAttribute('aria-label')) : '';
-    const verb = label && name ? norm(label.replace(name, '').replace(/[?:]/g, '')) : '';
+    // A row can hold several buttons naming the file (delete, download, …): keep every verb,
+    // the check then picks the one shared by all rows that means "delete".
+    const verbs = name ? [...new Set([...tr.querySelectorAll('button[aria-label]')]
+      .map((b) => norm(b.getAttribute('aria-label')))
+      .filter((l) => l.includes(name))
+      .map((l) => verbOf(l, name)))] : [];
+    const verb = verbs.length === 1 ? verbs[0] : (verbs.find((v) => DELETE_WORD.test(v)) || verbs[0] || '');
     const dateISO = parseDate(dateText);
     return {
       i,
@@ -113,9 +117,26 @@
       surface,
       location: location === '—' || location === '-' ? '' : location,
       key: [name, size, dateISO || dateText, surface].join(' | '),
-      hasButton: !!btn,
+      hasButton: verbs.length > 0,
       verb,
+      verbs,
     };
+  }
+
+  // Words for "delete" in the languages claude.ai speaks; only used to choose between several buttons.
+  const DELETE_WORD = /supprim|delete|remove|eliminar|borrar|quitar|löschen|entfern|elimina|rimuov|excluir|remover|verwijder|usuń|削除|삭제|删除|移除|刪除|حذف|إزالة/i;
+  const verbOf = (label, name) => norm(label.replace(name, '').replace(/[?:«»"“”'']/g, ''));
+  // The delete button of a row: the labelled button whose verb is the one the check learnt.
+  const deleteButton = (tr, name, verb) => [...tr.querySelectorAll('button[aria-label]')]
+    .find((b) => { const l = norm(b.getAttribute('aria-label')); return l.includes(name) && verbOf(l, name) === verb; });
+  // The verb every named row shares, preferring one that reads as "delete".
+  function sharedVerb(rows) {
+    const named = rows.filter((r) => r.name && r.verbs.length);
+    if (!named.length) return { verb: null, seen: [] };
+    const seen = [...new Set(named.flatMap((r) => r.verbs))];
+    let common = seen.filter((v) => named.every((r) => r.verbs.includes(v)));
+    if (common.length > 1) common = common.filter((v) => DELETE_WORD.test(v));
+    return { verb: common.length === 1 ? common[0] : null, seen };
   }
 
   // "Load more" = a button after the table, outside it, with visible text.
@@ -190,14 +211,14 @@
     const headerCells = t.querySelectorAll('tr:first-child th, thead th').length || [...(t.querySelector('tr') || { children: [] }).children].length;
     const rows = fileRows(t).map(parseRow);
     if (!rows.length) problems.push('EMPTY_OR_LOADING: the table has no rows yet. Wait a few seconds and check again; if it stays empty, the account may have no uploads.');
-    const verbs = [...new Set(rows.map((r) => r.verb).filter(Boolean))];
+    const { verb: deleteVerb, seen: verbs } = sharedVerb(rows);
     if (headerCells && headerCells < 4) problems.push(`COLUMNS_CHANGED: expected at least 4 columns, found ${headerCells}.`);
     // Unnamed uploads exist (seen in the wild). They are reported, not treated as a page change,
     // and the decision rules always keep them because nobody can vouch for them.
     const unnamedRows = rows.filter((r) => !r.name).length;
     if (rows.length && unnamedRows > rows.length / 2) problems.push('NAMES_UNREADABLE: most rows have no readable file name in the first column.');
     if (rows.some((r) => !r.hasButton)) problems.push('BUTTON_MISSING: some rows have no delete button labelled with the file name.');
-    if (rows.length && verbs.length !== 1) problems.push(`VERB_UNCLEAR: delete buttons do not share one label prefix (${JSON.stringify(verbs)}).`);
+    if (rows.length && !deleteVerb) problems.push(`VERB_UNCLEAR: delete buttons do not share one label prefix (${JSON.stringify(verbs)}).`);
     const undated = rows.filter((r) => !r.dateISO).length;
     if (rows.length && undated === rows.length) problems.push('DATES_UNREADABLE: no upload date could be read (second column).');
     return {
@@ -207,7 +228,8 @@
         scriptVersion: CC.version,
         rowsVisible: rows.length,
         columns: headerCells,
-        deleteVerb: verbs[0] || null,
+        deleteVerb,
+        buttonVerbs: verbs,
         hasLoadMore: !!loadMoreButton(p),
         undatedRows: undated,
         unnamedRows,
@@ -262,7 +284,7 @@
     const p = panel();
     if (!p) return { ok: false, error: 'PANEL_NOT_FOUND' };
     const rows = fileRows(table(p)).map(parseRow);
-    return { ok: true, total: rows.length, rows: rows.slice(from, to).map(({ hasButton, verb, ...r }) => r) };
+    return { ok: true, total: rows.length, rows: rows.slice(from, to).map(({ hasButton, verb, verbs, ...r }) => r) };
   };
 
   /** Compact view for big accounts: counts plus one line per distinct name. */
@@ -346,8 +368,8 @@
         if (!row.name) { job.skipped.push({ key, why: 'UNNAMED_NEVER_DELETED' }); continue; }
         const before = rows.filter((r) => r.key === key).length;
         const tr = fileRows(table(p))[row.i];
-        const btn = [...tr.querySelectorAll('button[aria-label]')].find((b) => norm(b.getAttribute('aria-label')).includes(row.name));
-        if (!btn || norm(btn.getAttribute('aria-label')).replace(row.name, '').replace(/[?:]/g, '').trim() !== verb) {
+        const btn = deleteButton(tr, row.name, verb);
+        if (!btn) {
           job.stopReason = 'BUTTON_CHANGED'; break;
         }
         btn.click();

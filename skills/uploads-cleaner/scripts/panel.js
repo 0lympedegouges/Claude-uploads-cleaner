@@ -611,7 +611,7 @@
   }
 
   function changed(problems) {
-    say('analyse', h('p', { class: 'warn' }, T.changed), h('p', {}, h('a', { href: ISSUES, target: '_blank', rel: 'noopener' }, ISSUES)), h('p', { class: 'muted' }, (problems || []).map((x) => x.split(':')[0]).join(', ')));
+    say('analyse', h('p', { class: 'warn' }, T.changed), h('p', {}, h('a', { href: ISSUES, target: '_blank', rel: 'noopener' }, ISSUES)), h('p', { class: 'muted', style: 'word-break:break-word' }, (problems || []).join(' · ')));
   }
 
   function counts() {
