@@ -9,6 +9,8 @@ Claude Uploads Cleaner averigua cuáles siguen sirviendo y elimina solo los que 
 
 [English](README.md) · [Français](README.fr.md) · Español · [中文](README.zh.md) · [العربية](README.ar.md)
 
+<img src="docs/visuals/demo-en.gif" width="420" alt="Claude Uploads Cleaner demo">
+
 > ⚠️ **Proyecto independiente y no oficial.** No está afiliado a Anthropic, ni aprobado ni respaldado por Anthropic. «Claude» es una marca de Anthropic, que se usa aquí solo para indicar con qué servicio funciona la herramienta.
 
 </div>

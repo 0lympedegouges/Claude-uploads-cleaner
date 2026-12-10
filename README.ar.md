@@ -11,6 +11,8 @@
 
 [English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · [中文](README.zh.md) · العربية
 
+<img src="docs/visuals/demo-en.gif" width="420" alt="Claude Uploads Cleaner demo">
+
 > ⚠️ **مشروع مستقل وغير رسمي.** ليس تابعًا لشركة Anthropic، ولا معتمدًا أو مدعومًا منها. «Claude» علامة تجارية لشركة Anthropic، وتُستخدم هنا فقط للإشارة إلى الخدمة التي تعمل معها الأداة.
 
 </div>

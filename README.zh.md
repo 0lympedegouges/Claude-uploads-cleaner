@@ -9,6 +9,8 @@ Claude Uploads Cleaner会找出哪些文件仍然有用，只删除不再有人�
 
 [English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · 中文 · [العربية](README.ar.md)
 
+<img src="docs/visuals/demo-en.gif" width="420" alt="Claude Uploads Cleaner demo">
+
 > ⚠️ **独立的非官方项目。** 本项目与 Anthropic 无关联，也未获得 Anthropic 的认可或支持。“Claude”是 Anthropic 的商标，此处仅用于说明本工具适用于哪项服务。
 
 </div>
