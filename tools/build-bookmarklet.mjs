@@ -40,6 +40,8 @@ const ZIP = 'uploads-cleaner-extension.zip';
 const L = {
   en: {
     label: 'English',
+    whyTitle: "Why a separate window?",
+    why: "Claude Uploads Cleaner has no server and never asks for your password: it works the way you would, by opening your projects and conversations on claude.ai, in your own browser. Browsers put hidden tabs to sleep to save battery, and a sleeping claude.ai tab stops loading conversations, so the reading would stall. A window that stays on screen (small, or partly covered, is fine) is never put to sleep. That is why it is the only reliable option: the alternatives are worse. A server would need your claude.ai login, and reading claude.ai's internal data directly would rely on something Anthropic does not publish and can change at any time. With the bookmarklet the same rule applies: keep its tab in front, in a window of its own if you want to keep browsing.",
     dragTip: "Don't click it here: drag it to your bookmarks bar, then click it while you are on claude.ai.",
     intro: 'Cleans the files you uploaded to claude.ai, the careful way: analyse first, delete only after your yes. When in doubt, it keeps. Free plan included.',
     notAff: 'Independent, unofficial project. Not affiliated with, endorsed by or supported by Anthropic. "Claude" is a trademark of Anthropic.',
@@ -60,6 +62,8 @@ const L = {
   },
   fr: {
     label: 'Français',
+    whyTitle: "Pourquoi une fenêtre à part ?",
+    why: "Claude Uploads Cleaner n'a pas de serveur et ne demande jamais votre mot de passe : il fait ce que vous feriez, en ouvrant vos projets et conversations sur claude.ai, dans votre propre navigateur. Pour économiser la batterie, les navigateurs mettent en veille les onglets cachés, et un onglet claude.ai en veille arrête de charger les conversations : la lecture se bloquerait. Une fenêtre qui reste à l'écran (petite ou en partie recouverte, ça va) n'est jamais mise en veille. C'est pour ça que c'est la seule option fiable, les autres sont pires : un serveur aurait besoin de vos identifiants claude.ai, et lire directement les données internes de claude.ai reposerait sur quelque chose qu'Anthropic ne publie pas et peut changer à tout moment. Avec le marque-page, c'est la même règle : gardez son onglet au premier plan, dans une fenêtre à lui si vous voulez continuer à naviguer.",
     dragTip: 'Ne cliquez pas ici : glissez-le dans votre barre de favoris, puis cliquez dessus quand vous êtes sur claude.ai.',
     intro: 'Nettoie avec précaution les fichiers que vous avez importés sur claude.ai : on analyse d\'abord, on ne supprime qu\'après votre « oui ». Au moindre doute, on garde. Plan gratuit compris.',
     notAff: 'Projet indépendant et non officiel. Ni affilié à Anthropic, ni approuvé, ni soutenu par Anthropic. « Claude » est une marque d\'Anthropic.',
@@ -80,6 +84,8 @@ const L = {
   },
   es: {
     label: 'Español',
+    whyTitle: "¿Por qué una ventana aparte?",
+    why: "Claude Uploads Cleaner no tiene servidor y nunca te pide la contraseña: hace lo que harías tú, abriendo tus proyectos y conversaciones en claude.ai, en tu propio navegador. Para ahorrar batería, los navegadores duermen las pestañas ocultas, y una pestaña de claude.ai dormida deja de cargar conversaciones: la lectura se atascaría. Una ventana que sigue en pantalla (pequeña o en parte tapada, no pasa nada) nunca se duerme. Por eso es la única opción fiable; las alternativas son peores: un servidor necesitaría tus credenciales de claude.ai, y leer directamente los datos internos de claude.ai dependería de algo que Anthropic no publica y puede cambiar en cualquier momento. Con el marcador se aplica la misma regla: deja su pestaña delante, en una ventana propia si quieres seguir navegando.",
     dragTip: 'No hagas clic aquí: arrástralo a tu barra de marcadores y haz clic en él cuando estés en claude.ai.',
     intro: 'Limpia con cuidado los archivos que subiste a claude.ai: primero analiza y solo elimina después de tu «sí». Ante la duda, conserva. Plan gratuito incluido.',
     notAff: 'Proyecto independiente y no oficial. No está afiliado a Anthropic, ni aprobado ni respaldado por Anthropic. «Claude» es una marca de Anthropic.',
@@ -100,6 +106,8 @@ const L = {
   },
   zh: {
     label: '中文',
+    whyTitle: "为什么要单独的窗口？",
+    why: "Claude Uploads Cleaner 没有服务器，也从不索要你的密码：它像你自己一样，在你自己的浏览器里打开 claude.ai 上的项目和对话。为了省电，浏览器会让隐藏的标签页休眠，而休眠的 claude.ai 标签页会停止加载对话，读取就会卡住。一直留在屏幕上的窗口（小一点或被部分遮挡都没关系）永远不会被休眠。所以这是唯一可靠的方式，其他办法更糟：服务器需要你的 claude.ai 登录信息，而直接读取 claude.ai 的内部数据则依赖 Anthropic 未公开、随时可能改变的东西。书签工具也是同样的规则：让它的标签页保持在前台，如果你想继续浏览，就把它放在单独的窗口里。",
     dragTip: '不要在这里点击：把它拖到书签栏，然后在 claude.ai 页面上点击它。',
     intro: '谨慎地清理你上传到 claude.ai 的文件：先分析，只有在你确认后才删除。只要有疑问，就保留。免费版也可以使用。',
     notAff: '独立的非官方项目，与 Anthropic 无关联，也未获得 Anthropic 的认可或支持。“Claude”是 Anthropic 的商标。',
@@ -120,6 +128,8 @@ const L = {
   },
   ar: {
     label: 'العربية',
+    whyTitle: "لماذا نافذة منفصلة؟",
+    why: "لا يملك Claude Uploads Cleaner خادمًا ولا يطلب كلمة مرورك أبدًا: إنه يفعل ما كنت ستفعله، فيفتح مشاريعك ومحادثاتك على claude.ai في متصفحك أنت. توفيرًا للبطارية تُنيم المتصفحات التبويبات المخفية، وتبويب claude.ai النائم يتوقف عن تحميل المحادثات فتتعطل القراءة. أما النافذة التي تبقى على الشاشة (صغيرة أو مغطاة جزئيًا، لا بأس) فلا تُنوَّم أبدًا. لهذا هي الخيار الموثوق الوحيد، والبدائل أسوأ: الخادم سيحتاج إلى بيانات دخولك إلى claude.ai، وقراءة البيانات الداخلية لـ claude.ai مباشرة تعتمد على شيء لا تنشره Anthropic وقد يتغير في أي وقت. ومع الإشارة المرجعية تنطبق القاعدة نفسها: أبقِ تبويبها في الواجهة، وفي نافذة خاصة بها إن أردت متابعة التصفح.",
     dragTip: 'لا تنقر هنا: اسحبه إلى شريط الإشارات المرجعية، ثم انقر عليه وأنت على claude.ai.',
     intro: 'ينظّف بحذر الملفات التي رفعتها إلى claude.ai: يحلّل أولًا، ولا يحذف إلا بعد موافقتك. عند الشك، يحتفظ بالملف. يعمل أيضًا مع الخطة المجانية.',
     notAff: 'مشروع مستقل وغير رسمي. ليس تابعًا لشركة Anthropic، ولا معتمدًا أو مدعومًا منها. «Claude» علامة تجارية لشركة Anthropic.',
@@ -148,6 +158,7 @@ const section = (k) => { const t = L[k]; return `
 <h3><span class="tag">1</span>${t.extTitle}</h3>
 <ol class="steps">${t.ext.map((x) => `<li>${x}</li>`).join('')}</ol>
 <p class="muted">${t.extNote}</p>
+<details><summary>${t.whyTitle}</summary><p class="muted">${t.why}</p></details>
 </div>
 <div class="card">
 <h3><span class="tag">2</span>${t.bmTitle}</h3>

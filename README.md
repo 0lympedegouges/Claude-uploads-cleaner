@@ -71,9 +71,11 @@ The extension is not on the Chrome Web Store: you download it here, from GitHub.
 4. **Turn on "Developer mode"** with the switch at the top right (bottom left in Edge).
 5. Click **"Load unpacked"** and pick the `uploads-cleaner-extension` folder.
 6. **Pin the icon**: click the puzzle piece 🧩 next to the address bar, then the pin next to *Claude Uploads Cleaner*.
-7. Go to **claude.ai**, sign in, and click the <img src="docs/logo.svg" width="16" height="16" alt="" align="absmiddle"> icon. The panel opens at the bottom right.
+7. Go to **claude.ai**, sign in, and click the <img src="docs/logo.svg" width="16" height="16" alt="" align="absmiddle"> icon. A separate claude.ai window opens with the panel inside: push it to a corner and keep it on screen while it works (see *Why a separate window?* below).
 
 **Good to know.** The extension only works on claude.ai, and only when you click its icon. It then opens claude.ai in a separate window that does the work: push that window to a corner and keep using your browser (just don't minimise it). If you close it or the page reloads, the next click picks the reading up where it stopped. It reads no other site and does not run in the background. Chrome may show a reminder about developer-mode extensions when it starts: that is normal for an extension installed outside the Chrome Web Store, just close it. **To update**, download the new zip, replace the folder's contents, then click ↻ under the extension in `chrome://extensions`. **To remove it**, click *Remove* under the extension.
+
+**Why a separate window?** Claude Uploads Cleaner has no server and never asks for your password: it works the way you would, by opening your projects and conversations on claude.ai, in your own browser. Browsers put hidden tabs to sleep to save battery, and a sleeping claude.ai tab stops loading conversations, so the reading would stall. A window that stays on screen (small, or partly covered, is fine) is never put to sleep. That is why it is the only reliable option: the alternatives are worse. A server would need your claude.ai login, and reading claude.ai's internal data directly would rely on something Anthropic does not publish and can change at any time. With the bookmarklet the same rule applies: keep its tab in front, in a window of its own if you want to keep browsing.
 
 ## The bookmarklet
 

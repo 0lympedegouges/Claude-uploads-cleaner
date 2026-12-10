@@ -66,9 +66,11 @@ La extensión no está en la Chrome Web Store: se descarga aquí, desde GitHub. 
 4. **Activa el «Modo de desarrollador»** con el interruptor de arriba a la derecha (abajo a la izquierda en Edge).
 5. Haz clic en **«Cargar descomprimida»** y elige la carpeta `uploads-cleaner-extension`.
 6. **Fija el icono**: haz clic en la pieza de puzle 🧩 junto a la barra de direcciones y luego en la chincheta junto a *Claude Uploads Cleaner*.
-7. Ve a **claude.ai**, inicia sesión y haz clic en el icono <img src="docs/logo.svg" width="16" height="16" alt="" align="absmiddle">. El panel se abre abajo a la derecha.
+7. Ve a **claude.ai**, inicia sesión y haz clic en el icono <img src="docs/logo.svg" width="16" height="16" alt="" align="absmiddle">. Se abre una ventana aparte de claude.ai con el panel dentro: llévala a una esquina y déjala en pantalla mientras trabaja (ver *¿Por qué una ventana aparte?* más abajo).
 
 **Conviene saber.** La extensión solo funciona en claude.ai, y solo cuando haces clic en su icono. Entonces abre claude.ai en una ventana aparte que hace el trabajo: llévala a una esquina y sigue usando el navegador (solo no la minimices). Si la cierras o la página se recarga, el siguiente clic retoma la lectura donde se quedó. No lee ningún otro sitio y no funciona en segundo plano. Chrome puede mostrar al arrancar un aviso sobre las extensiones en modo de desarrollador: es normal para una extensión instalada fuera de la Chrome Web Store, basta con cerrarlo. **Para actualizarla**, descarga el nuevo zip, sustituye el contenido de la carpeta y haz clic en ↻ bajo la extensión en `chrome://extensions`. **Para quitarla**, haz clic en *Quitar* bajo la extensión.
+
+**¿Por qué una ventana aparte?** Claude Uploads Cleaner no tiene servidor y nunca te pide la contraseña: hace lo que harías tú, abriendo tus proyectos y conversaciones en claude.ai, en tu propio navegador. Para ahorrar batería, los navegadores duermen las pestañas ocultas, y una pestaña de claude.ai dormida deja de cargar conversaciones: la lectura se atascaría. Una ventana que sigue en pantalla (pequeña o en parte tapada, no pasa nada) nunca se duerme. Por eso es la única opción fiable; las alternativas son peores: un servidor necesitaría tus credenciales de claude.ai, y leer directamente los datos internos de claude.ai dependería de algo que Anthropic no publica y puede cambiar en cualquier momento. Con el marcador se aplica la misma regla: deja su pestaña delante, en una ventana propia si quieres seguir navegando.
 
 ## El marcador
 
