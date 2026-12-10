@@ -23,7 +23,7 @@ const parts = [
   `window.__ccReportTemplate = ${JSON.stringify(read('templates/report.html'))};`,
   read('scripts/panel.js'),
 ];
-let code = `(() => {\nif (!/(^|\\.)claude\\.ai$/.test(location.hostname)) { alert('uploads-cleaner: open claude.ai first / ouvrez d\\'abord claude.ai'); return; }\n${parts.join('\n;\n')}\n})();`;
+let code = `(() => {\nif (!/(^|\\.)claude\\.ai$/.test(location.hostname)) { location.href = 'https://claude.ai/'; return; }\n${parts.join('\n;\n')}\n})();`;
 
 try {
   const esbuild = await import('esbuild');
@@ -40,6 +40,7 @@ const ZIP = 'uploads-cleaner-extension.zip';
 const L = {
   en: {
     label: 'English',
+    dragTip: "Don't click it here: drag it to your bookmarks bar, then click it while you are on claude.ai.",
     intro: 'Cleans the files you uploaded to claude.ai, the careful way: analyse first, delete only after your yes. When in doubt, it keeps. Free plan included.',
     notAff: 'Independent, unofficial project. Not affiliated with, endorsed by or supported by Anthropic. "Claude" is a trademark of Anthropic.',
     extTitle: 'Option 1: the extension (Chrome, Edge, Brave)',
@@ -59,6 +60,7 @@ const L = {
   },
   fr: {
     label: 'Français',
+    dragTip: 'Ne cliquez pas ici : glissez-le dans votre barre de favoris, puis cliquez dessus quand vous êtes sur claude.ai.',
     intro: 'Nettoie avec précaution les fichiers que vous avez importés sur claude.ai : on analyse d\'abord, on ne supprime qu\'après votre « oui ». Au moindre doute, on garde. Plan gratuit compris.',
     notAff: 'Projet indépendant et non officiel. Ni affilié à Anthropic, ni approuvé, ni soutenu par Anthropic. « Claude » est une marque d\'Anthropic.',
     extTitle: 'Option 1 : l\'extension (Chrome, Edge, Brave)',
@@ -78,6 +80,7 @@ const L = {
   },
   es: {
     label: 'Español',
+    dragTip: 'No hagas clic aquí: arrástralo a tu barra de marcadores y haz clic en él cuando estés en claude.ai.',
     intro: 'Limpia con cuidado los archivos que subiste a claude.ai: primero analiza y solo elimina después de tu «sí». Ante la duda, conserva. Plan gratuito incluido.',
     notAff: 'Proyecto independiente y no oficial. No está afiliado a Anthropic, ni aprobado ni respaldado por Anthropic. «Claude» es una marca de Anthropic.',
     extTitle: 'Opción 1: la extensión (Chrome, Edge, Brave)',
@@ -97,6 +100,7 @@ const L = {
   },
   zh: {
     label: '中文',
+    dragTip: '不要在这里点击：把它拖到书签栏，然后在 claude.ai 页面上点击它。',
     intro: '谨慎地清理你上传到 claude.ai 的文件：先分析，只有在你确认后才删除。只要有疑问，就保留。免费版也可以使用。',
     notAff: '独立的非官方项目，与 Anthropic 无关联，也未获得 Anthropic 的认可或支持。“Claude”是 Anthropic 的商标。',
     extTitle: '方式一：浏览器扩展（Chrome、Edge、Brave）',
@@ -116,6 +120,7 @@ const L = {
   },
   ar: {
     label: 'العربية',
+    dragTip: 'لا تنقر هنا: اسحبه إلى شريط الإشارات المرجعية، ثم انقر عليه وأنت على claude.ai.',
     intro: 'ينظّف بحذر الملفات التي رفعتها إلى claude.ai: يحلّل أولًا، ولا يحذف إلا بعد موافقتك. عند الشك، يحتفظ بالملف. يعمل أيضًا مع الخطة المجانية.',
     notAff: 'مشروع مستقل وغير رسمي. ليس تابعًا لشركة Anthropic، ولا معتمدًا أو مدعومًا منها. «Claude» علامة تجارية لشركة Anthropic.',
     extTitle: 'الخيار 1: الإضافة (Chrome وEdge وBrave)',
@@ -177,7 +182,8 @@ const page = `<!DOCTYPE html>
 
 <div class="box">
   <a class="dl" href="${ZIP}" download>⬇️ ${ZIP}</a>
-  <a class="bm" href="${esc(href)}" title="${NAME}">🧹 ${NAME}</a>
+  <a class="bm" href="${esc(href)}" title="${NAME}" onclick="event.preventDefault(); document.getElementById('dragtip').hidden = false;">🧹 ${NAME}</a>
+  <p id="dragtip" class="warn" hidden>⬆️ ${order.map((k) => `<span dir="${k === 'ar' ? 'rtl' : 'ltr'}">${L[k].dragTip}</span>`).join('<br>')}</p>
   <p class="muted">${order.map((k) => `<span dir="${k === 'ar' ? 'rtl' : 'ltr'}">${L[k].drag}</span>`).join(' · ')}</p>
 </div>
 ${order.map(section).join('\n')}
