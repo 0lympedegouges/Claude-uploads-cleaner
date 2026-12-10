@@ -13,7 +13,7 @@
  */
 (() => {
   // Bump when the panel changes: a panel left on the page by an older version is replaced, not reused.
-  const BUILD = '2026-12-10.2';
+  const BUILD = '2026-12-10.3';
   const old = document.getElementById('uploads-cleaner-panel');
   if (window.__ccPanel && old) {
     if (window.__ccPanel.build === BUILD) { window.__ccPanel.show(); return { loaded: true }; }
@@ -69,7 +69,7 @@
       changed: 'La page de claude.ai ne ressemble pas à ce qui est attendu. Par sécurité, rien n\'est touché. Vous pouvez le signaler ici :',
       result: (d, q, k) => `À supprimer : ${d} · En doute : ${q} · Gardés : ${k}`,
       notesTitle: 'À savoir :',
-      report: 'Voir le rapport', choices: 'Coller mes choix du rapport', apply: 'Appliquer',
+      report: 'Télécharger le rapport', reportSaved: 'Rapport téléchargé : ouvrez-le depuis la barre ou le dossier des téléchargements.', choices: 'Coller mes choix du rapport', apply: 'Appliquer',
       applied: (n) => `${n} fichier(s) déplacé(s).`,
       step4: '4. Nettoyer',
       clean: (n) => `Supprimer ${n} fichiers…`,
@@ -123,7 +123,7 @@
       changed: 'The claude.ai page does not look as expected. For safety, nothing is touched. You can report it here:',
       result: (d, q, k) => `To delete: ${d} · In doubt: ${q} · Kept: ${k}`,
       notesTitle: 'Good to know:',
-      report: 'See the report', choices: 'Paste my choices from the report', apply: 'Apply',
+      report: 'Download the report', reportSaved: 'Report downloaded: open it from the downloads bar or folder.', choices: 'Paste my choices from the report', apply: 'Apply',
       applied: (n) => `${n} file(s) moved.`,
       step4: '4. Clean',
       clean: (n) => `Delete ${n} files…`,
@@ -177,7 +177,7 @@
       changed: 'La página de claude.ai no tiene el aspecto esperado. Por seguridad, no se toca nada. Puedes avisarlo aquí:',
       result: (d, q, k) => `Para eliminar: ${d} · En duda: ${q} · Conservados: ${k}`,
       notesTitle: 'Para tener en cuenta:',
-      report: 'Ver el informe', choices: 'Pegar mis elecciones del informe', apply: 'Aplicar',
+      report: 'Descargar el informe', reportSaved: 'Informe descargado: ábrelo desde la barra o la carpeta de descargas.', choices: 'Pegar mis elecciones del informe', apply: 'Aplicar',
       applied: (n) => `${n} archivo(s) movido(s).`,
       step4: '4. Limpiar',
       clean: (n) => `Eliminar ${n} archivos…`,
@@ -231,7 +231,7 @@
       changed: 'claude.ai 页面与预期不符。为安全起见，不做任何改动。你可以在这里反馈：',
       result: (d, q, k) => `待删除：${d} · 存疑：${q} · 保留：${k}`,
       notesTitle: '注意：',
-      report: '查看报告', choices: '粘贴我在报告中的选择', apply: '应用',
+      report: '下载报告', reportSaved: '报告已下载：请从下载栏或下载文件夹中打开。', choices: '粘贴我在报告中的选择', apply: '应用',
       applied: (n) => `已移动 ${n} 个文件。`,
       step4: '4. 清理',
       clean: (n) => `删除 ${n} 个文件…`,
@@ -285,7 +285,7 @@
       changed: 'صفحة claude.ai لا تبدو كما هو متوقع. حفاظًا على السلامة، لن يُمسّ أي شيء. يمكنك الإبلاغ هنا:',
       result: (d, q, k) => `للحذف: ${d} · موضع شك: ${q} · محفوظة: ${k}`,
       notesTitle: 'للعلم:',
-      report: 'عرض التقرير', choices: 'لصق اختياراتي من التقرير', apply: 'تطبيق',
+      report: 'تنزيل التقرير', reportSaved: 'تم تنزيل التقرير: افتحه من شريط التنزيلات أو من مجلد التنزيلات.', choices: 'لصق اختياراتي من التقرير', apply: 'تطبيق',
       applied: (n) => `تم نقل ${n} ملف.`,
       step4: '4. التنظيف',
       clean: (n) => `حذف ${n} ملف…`,
@@ -637,7 +637,7 @@
     say('analyse',
       h('p', {}, h('b', {}, T.result(c.d, c.q, c.k))),
       notes.length ? h('p', { class: 'muted' }, T.notesTitle + ' ' + notes.slice(0, 5).join(' · ')) : null,
-      h('div', {}, h('button', { onclick: () => openReport('analysis') }, T.report)),
+      h('div', {}, h('button', { onclick: (e) => openReport('analysis', e.currentTarget) }, T.report)),
       choices);
     renderClean();
   }
@@ -656,7 +656,7 @@
     return window.__decide.move(del, 'delete').moved + window.__decide.move(keep, 'keep').moved;
   }
 
-  function openReport(kind) {
+  function openReport(kind, btn) {
     const tpl = window.__ccReportTemplate;
     if (!tpl) return;
     let data;
@@ -674,10 +674,18 @@
       });
       data = { lang, kind: 'result', generatedAt: new Date().toISOString(), files };
     }
-    const html = tpl.replace('const DATA = null; // UPLOADS_CLEANER_DATA', 'const DATA = ' + JSON.stringify(data).replace(/</g, '\\u003c') + ';');
+    const html = tpl.replace('const DATA = null; // UPLOADS_CLEANER_DATA', () => 'const DATA = ' + JSON.stringify(data).replace(/</g, '\\u003c') + ';');
+    // Saved as a file, not opened in a new tab: a tab made by claude.ai keeps claude.ai's
+    // security rules, which block the report's own script (the report then shows up empty).
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-    const w = window.open(url, '_blank');
-    if (!w) { const a = h('a', { href: url, download: `uploads-cleaner-${kind}.html` }); document.body.append(a); a.click(); a.remove(); }
+    const a = h('a', { href: url, download: `uploads-cleaner-${kind}-${new Date().toISOString().slice(0, 10)}.html` });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (btn && btn.parentNode) {
+      const note = btn.parentNode.querySelector('.report-saved') || h('p', { class: 'ok report-saved' });
+      note.textContent = T.reportSaved;
+      btn.after(note);
+    }
   }
 
   // ---------- step 4: clean ----------
@@ -733,7 +741,7 @@
     run.failed = [...new Set([...(run.failed || []), ...st.failed])];
     store.set('uploads-cleaner-run', run);
     if (st.running) { renderClean(); return; }
-    s4.actions.replaceChildren(h('button', { onclick: () => openReport('result') }, T.report));
+    s4.actions.replaceChildren(h('button', { onclick: (e) => openReport('result', e.currentTarget) }, T.report));
     const why = T.stopReason[st.stopReason] != null ? T.stopReason[st.stopReason] : st.stopReason;
     const clean = st.stopReason === 'DONE' && !st.failedCount;
     s4.s.classList.toggle('ok', clean);
